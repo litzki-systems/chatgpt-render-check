@@ -7,7 +7,8 @@
     "chatgpt-render-check": "./bin/chatgpt-render-check.mjs",
     "chatgpt-render-measure": "./bin/chatgpt-render-measure.mjs",
     "chatgpt-render-dataset": "./bin/chatgpt-render-dataset.mjs",
-    "chatgpt-render-benchmark": "./bin/chatgpt-render-benchmark.mjs"
+    "chatgpt-render-benchmark": "./bin/chatgpt-render-benchmark.mjs",
+    "chatgpt-render-baseline": "./bin/chatgpt-render-baseline.mjs"
   },
   "scripts": {
     "test:measure": "node tests/measure.test.mjs"

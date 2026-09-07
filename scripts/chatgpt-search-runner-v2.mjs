@@ -74,6 +74,34 @@ async function waitStable(page) {
   }
 }
 
+async function scrollResponseToBottom(page) {
+  let previousHeight = 0;
+  let stablePasses = 0;
+  for (let pass = 0; pass < 30; pass += 1) {
+    const state = await page.evaluate(() => {
+      const elements = [document.scrollingElement, ...document.querySelectorAll('*')];
+      let target = document.scrollingElement;
+      let maxHeight = target?.scrollHeight ?? 0;
+      for (const el of elements) {
+        if (!(el instanceof HTMLElement)) continue;
+        const style = getComputedStyle(el);
+        if (!['auto', 'scroll'].includes(style.overflowY)) continue;
+        if (el.scrollHeight <= el.clientHeight + 20) continue;
+        if (el.scrollHeight > maxHeight) { maxHeight = el.scrollHeight; target = el; }
+      }
+      if (target) target.scrollTop = target.scrollHeight;
+      window.scrollTo(0, document.documentElement.scrollHeight);
+      return { scrollHeight: maxHeight };
+    });
+    await sleep(500);
+    if (state.scrollHeight === previousHeight) stablePasses += 1;
+    else stablePasses = 0;
+    previousHeight = state.scrollHeight;
+    if (stablePasses >= 3) break;
+  }
+  await page.waitForTimeout(500);
+}
+
 async function collectSources(page, sourcesPanelOpened) {
   const containers = [];
   if (sourcesPanelOpened) containers.push(page.getByRole('dialog').last());
@@ -123,10 +151,11 @@ async function runObservation(prompt, run, ids, worker) {
     const composer = page.locator('textarea').last();
     await composer.waitFor({ state: 'visible', timeout: timeoutMs });
     await composer.fill(prompt.prompt); await composer.press('Enter'); await waitStable(page);
+    await scrollResponseToBottom(page);
     let sourcesOpened = false;
     try {
       const b = page.getByRole('button', { name: /^(Sources?|Quellen)$/i }).last();
-      if (await b.isVisible({ timeout: 800 })) { await b.click(); sourcesOpened = true; await page.waitForTimeout(400); }
+      if (await b.isVisible({ timeout: 800 })) { await b.click(); sourcesOpened = true; await page.waitForTimeout(500); }
     } catch {}
     const sources = await collectSources(page, sourcesOpened);
     let screenshotPath = null;

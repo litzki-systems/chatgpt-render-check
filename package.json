@@ -13,7 +13,7 @@
     "chatgpt-render-observation-validate": "./bin/chatgpt-render-observation-validate.mjs",
     "chatgpt-render-observation-analysis": "./bin/chatgpt-render-observation-analysis.mjs",
     "chatgpt-search-auth": "./scripts/chatgpt-search-auth.mjs",
-    "chatgpt-search-run": "./scripts/chatgpt-search-runner.mjs",
+    "chatgpt-search-run": "./scripts/chatgpt-search-runner-v2.mjs",
     "chatgpt-search-normalize": "./scripts/chatgpt-search-normalize.mjs"
   },
   "scripts": {
@@ -21,7 +21,7 @@
     "validate:observations": "node bin/chatgpt-render-observation-validate.mjs --file experiments/public-chatgpt-baseline/observations.jsonl",
     "analyze:observations": "node bin/chatgpt-render-observation-analysis.mjs --file experiments/public-chatgpt-baseline/joined.jsonl",
     "auth:chatgpt": "node scripts/chatgpt-search-auth.mjs",
-    "observe:chatgpt": "node scripts/chatgpt-search-runner.mjs",
+    "observe:chatgpt": "node scripts/chatgpt-search-runner-v2.mjs",
     "normalize:observations": "node scripts/chatgpt-search-normalize.mjs"
   },
   "dependencies": {

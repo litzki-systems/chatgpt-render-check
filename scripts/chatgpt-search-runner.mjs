@@ -57,23 +57,40 @@ async function clickSearch(page) {
   }
 
   const tools = [
-    page.getByRole('button', { name: /View all tools/i }).first(),
-    page.getByRole('button', { name: /^Tools$/i }).first(),
-    page.getByText('View all tools', { exact: true }).first(),
+    page.getByRole('button', { name: /view all tools|open tools|tools/i }).first(),
+    page.locator('button').filter({ hasText: /Tools/i }).first(),
   ];
   for (const candidate of tools) {
     if (await clickVisible(candidate)) {
-      await page.waitForTimeout(300);
+      await page.waitForTimeout(400);
       const searchAfterMenu = [
-        page.getByRole('menuitem', { name: /^Search$/i }).first(),
-        page.getByRole('button', { name: /^Search$/i }).first(),
-        page.getByText('Search', { exact: true }).first(),
+        page.getByRole('menuitem', { name: /^(Search|Web search)$/i }).first(),
+        page.getByRole('button', { name: /^(Search|Web search)$/i }).first(),
+        page.getByText(/^(Search|Web search)$/i).first(),
       ];
       for (const searchCandidate of searchAfterMenu) {
         if (await clickVisible(searchCandidate)) return true;
       }
     }
   }
+
+  // Current ChatGPT also exposes Search through the slash command menu.
+  const composer = page.locator('textarea').last();
+  try {
+    if (await composer.isVisible({ timeout: 1000 })) {
+      await composer.fill('/');
+      await page.waitForTimeout(500);
+      const slashSearch = [
+        page.getByRole('option', { name: /^(Search|Web search)$/i }).first(),
+        page.getByRole('menuitem', { name: /^(Search|Web search)$/i }).first(),
+        page.getByText(/^(Search|Web search)$/i).first(),
+      ];
+      for (const candidate of slashSearch) {
+        if (await clickVisible(candidate)) return true;
+      }
+      await composer.fill('');
+    }
+  } catch {}
 
   return false;
 }
@@ -183,7 +200,20 @@ async function runObservation(page, prompt, run) {
   await page.goto('https://chatgpt.com/', { waitUntil: 'domcontentloaded', timeout: timeoutMs });
   await page.waitForTimeout(1500);
   const searchActivated = await clickSearch(page);
-  if (!searchActivated) throw new Error('Could not explicitly activate ChatGPT Search via the tools menu');
+  if (!searchActivated) {
+    const diagnostic = await page.locator('button').evaluateAll((buttons) => buttons
+      .filter((button) => {
+        const rect = button.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0;
+      })
+      .map((button) => ({
+        text: (button.innerText || '').trim(),
+        aria: button.getAttribute('aria-label') || '',
+        title: button.getAttribute('title') || '',
+      }))
+      .slice(-30));
+    throw new Error(`Could not explicitly activate ChatGPT Search via the tools menu. Visible buttons: ${JSON.stringify(diagnostic)}`);
+  }
   const composer = page.locator('textarea').last();
   await composer.waitFor({ state: 'visible', timeout: timeoutMs });
   await composer.fill(prompt.prompt);

@@ -9,6 +9,9 @@
     "chatgpt-render-dataset": "./bin/chatgpt-render-dataset.mjs",
     "chatgpt-render-benchmark": "./bin/chatgpt-render-benchmark.mjs"
   },
+  "scripts": {
+    "test:measure": "node tests/measure.test.mjs"
+  },
   "engines": {
     "node": ">=18"
   },

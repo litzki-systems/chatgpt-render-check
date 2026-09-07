@@ -47,7 +47,7 @@ async function worker() {
     const started = Date.now();
     let rendered;
     try {
-      rendered = await fetchChatgptPreview(url, { timeout });
+      rendered = await fetchChatgptPreview(url, { timeoutMs: timeout });
     } catch (error) {
       rendered = { error: error.message };
     }
@@ -75,7 +75,7 @@ async function worker() {
     }
 
     completed += 1;
-    process.stderr.write(`\\r${completed}/${domains.length} completed`);
+    process.stderr.write(`\r${completed}/${domains.length} completed`);
   }
 }
 

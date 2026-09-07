@@ -1,4 +1,5 @@
 import { chromium } from 'playwright';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
@@ -20,6 +21,7 @@ const delayMs = Number(args.get('delay-ms') ?? 5000);
 const timeoutMs = Number(args.get('timeout-ms') ?? 90000);
 const responseWaitMs = Number(args.get('response-wait-ms') ?? 30000);
 const profileDir = path.resolve(args.get('profile') ?? 'playwright/chrome-profile');
+const gitSync = args.get('git-sync') !== 'false';
 
 if (!Number.isInteger(runs) || runs < 1) throw new Error('--runs must be a positive integer');
 if (!Number.isInteger(start) || start < 1) throw new Error('--start must be >= 1');
@@ -85,6 +87,58 @@ async function waitForStableResponse(page) {
   }
 }
 
+function runGit(args) {
+  return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+}
+
+function syncRawData(label) {
+  if (!gitSync) return;
+  const relativeOutput = path.relative(process.cwd(), outputFile);
+  if (!relativeOutput || relativeOutput.startsWith('..') || path.isAbsolute(relativeOutput)) {
+    throw new Error(`Observation output must be inside the Git repository: ${outputFile}`);
+  }
+  try {
+    runGit(['add', '--', relativeOutput]);
+    try {
+      runGit(['diff', '--cached', '--quiet', '--', relativeOutput]);
+      return;
+    } catch {}
+    runGit(['commit', '-m', `Record ChatGPT Search observations: ${label}`]);
+    runGit(['push', 'origin', 'HEAD']);
+    console.log(`  synced raw observations to Git: ${label}`);
+  } catch (error) {
+    const detail = error?.stderr?.toString().trim() || error?.message || String(error);
+    throw new Error(`Git sync failed after raw data was written: ${detail}`);
+  }
+}
+
+async function loadExistingIds() {
+  const ids = new Set();
+  try {
+    const text = await fs.readFile(outputFile, 'utf8');
+    for (const line of text.split(/\r?\n/).filter(Boolean)) {
+      try {
+        const record = JSON.parse(line);
+        if (record.id) ids.add(record.id);
+      } catch {}
+    }
+  } catch (error) {
+    if (error?.code !== 'ENOENT') throw error;
+  }
+  return ids;
+}
+
+function nextRunNumber(promptId, existingIds) {
+  const prefix = `${promptId}-run`;
+  let max = 0;
+  for (const id of existingIds) {
+    if (!id.startsWith(prefix)) continue;
+    const value = Number(id.slice(prefix.length));
+    if (Number.isInteger(value) && value > max) max = value;
+  }
+  return max + 1;
+}
+
 async function runObservation(page, prompt, run) {
   const observedAt = new Date().toISOString();
   await page.goto('https://chatgpt.com/', { waitUntil: 'domcontentloaded', timeout: timeoutMs });
@@ -121,7 +175,7 @@ async function runObservation(page, prompt, run) {
     search_activated: searchActivated,
     sources_panel_opened: sourcesOpened,
     response_url: page.url(),
-    screenshot_path: screenshotPath,
+    screenshot_path: path.relative(process.cwd(), screenshotPath),
     source_count: sources.length,
     sources: sources.map((source, index) => ({
       url: source.href,
@@ -136,6 +190,8 @@ async function runObservation(page, prompt, run) {
 await fs.mkdir(path.dirname(outputFile), { recursive: true });
 await fs.mkdir(screenshotDir, { recursive: true });
 const handle = await fs.open(outputFile, 'a');
+const existingIds = await loadExistingIds();
+if (gitSync) syncRawData('bootstrap');
 const context = await chromium.launchPersistentContext(profileDir, {
   channel: 'chrome',
   headless: false,
@@ -145,16 +201,20 @@ page.setDefaultTimeout(timeoutMs);
 
 try {
   for (const prompt of prompts) {
-    for (let run = 1; run <= runs; run += 1) {
+    let run = nextRunNumber(prompt.id, existingIds);
+    for (let count = 0; count < runs; count += 1, run += 1) {
       const id = `${prompt.id}-run${String(run).padStart(3, '0')}`;
       console.log(`Running ${id}: ${prompt.prompt}`);
       try {
         const observation = await runObservation(page, prompt, run);
         await handle.write(`${JSON.stringify(observation)}\n`);
+        await handle.sync();
+        existingIds.add(observation.id);
         console.log(`  captured ${observation.source_count} external URLs`);
         console.log(`  screenshot: ${observation.screenshot_path}`);
+        syncRawData(observation.id);
       } catch (error) {
-        await handle.write(`${JSON.stringify({
+        const record = {
           id,
           prompt_id: prompt.id,
           category: prompt.category,
@@ -166,10 +226,13 @@ try {
           automation_error: true,
           error: error?.message || String(error),
           sources: [],
-        })}\n`);
+        };
+        await handle.write(`${JSON.stringify(record)}\n`);
+        await handle.sync();
+        existingIds.add(id);
         console.error(`  ERROR: ${error?.message || error}`);
+        syncRawData(id);
       }
-      await handle.sync();
       if (delayMs > 0) await sleep(delayMs);
     }
   }

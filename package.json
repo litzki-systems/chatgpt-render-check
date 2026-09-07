@@ -9,10 +9,12 @@
     "chatgpt-render-dataset": "./bin/chatgpt-render-dataset.mjs",
     "chatgpt-render-benchmark": "./bin/chatgpt-render-benchmark.mjs",
     "chatgpt-render-baseline": "./bin/chatgpt-render-baseline.mjs",
-    "chatgpt-render-join": "./bin/chatgpt-render-join.mjs"
+    "chatgpt-render-join": "./bin/chatgpt-render-join.mjs",
+    "chatgpt-render-observation-validate": "./bin/chatgpt-render-observation-validate.mjs"
   },
   "scripts": {
-    "test:measure": "node tests/measure.test.mjs"
+    "test:measure": "node tests/measure.test.mjs",
+    "validate:observations": "node bin/chatgpt-render-observation-validate.mjs --file experiments/public-chatgpt-baseline/observations.jsonl"
   },
   "engines": {
     "node": ">=18"

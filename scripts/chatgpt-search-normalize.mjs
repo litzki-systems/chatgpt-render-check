@@ -18,7 +18,8 @@ for (const run of lines) {
   if (run.automation_error) continue;
   if (run.search_activated !== true) continue;
   for (const [index, source] of (run.sources ?? []).entries()) {
-    if (!/^https?:\/\//i.test(source.href)) continue;
+    const url = source.url ?? source.href;
+    if (!/^https?:\/\//i.test(url)) continue;
     rows.push({
       id: `${run.id}-source${String(index + 1).padStart(3, '0')}`,
       prompt_id: run.prompt_id,
@@ -27,11 +28,11 @@ for (const run of lines) {
       observed_at: run.observed_at,
       product: run.product,
       mode: run.mode,
-      url: source.href,
+      url,
       cited: true,
       source_position: index + 1,
       observation_run: String(run.observation_run),
-      source_title: source.text || source.aria || null,
+      source_title: source.title || source.text || source.aria || null,
       sources_panel_opened: run.sources_panel_opened === true,
       search_activated: true,
     });

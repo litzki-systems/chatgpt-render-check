@@ -16,6 +16,7 @@ const rows = [];
 
 for (const run of lines) {
   if (run.automation_error) continue;
+  if (run.search_activated !== true) continue;
   for (const [index, source] of (run.sources ?? []).entries()) {
     if (!/^https?:\/\//i.test(source.href)) continue;
     rows.push({
@@ -32,7 +33,7 @@ for (const run of lines) {
       observation_run: String(run.observation_run),
       source_title: source.text || source.aria || null,
       sources_panel_opened: run.sources_panel_opened === true,
-      search_activated: run.search_activated === true,
+      search_activated: true,
     });
   }
 }

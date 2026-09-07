@@ -1,0 +1,50 @@
+{"id":"p001","category":"informational","prompt":"What is the difference between retrieval augmented generation and fine tuning?"}
+{"id":"p002","category":"informational","prompt":"How does retrieval augmented generation work?"}
+{"id":"p003","category":"informational","prompt":"What are the main limitations of retrieval augmented generation?"}
+{"id":"p004","category":"informational","prompt":"What is a vector database and when is it useful?"}
+{"id":"p005","category":"informational","prompt":"How do vector databases support AI applications?"}
+{"id":"p006","category":"informational","prompt":"What is semantic search?"}
+{"id":"p007","category":"informational","prompt":"How does semantic search differ from keyword search?"}
+{"id":"p008","category":"informational","prompt":"What is an AI agent?"}
+{"id":"p009","category":"informational","prompt":"How do AI agents use tools?"}
+{"id":"p010","category":"informational","prompt":"What is model context protocol?"}
+{"id":"p011","category":"commercial","prompt":"What are the best platforms for monitoring AI visibility in 2026?"}
+{"id":"p012","category":"commercial","prompt":"What are the best tools for tracking ChatGPT citations?"}
+{"id":"p013","category":"commercial","prompt":"What are the best AI search optimization tools?"}
+{"id":"p014","category":"commercial","prompt":"What are the best enterprise AI observability platforms?"}
+{"id":"p015","category":"commercial","prompt":"What are the best tools for monitoring AI agents in production?"}
+{"id":"p016","category":"commercial","prompt":"What are the best tools for testing websites for AI crawler accessibility?"}
+{"id":"p017","category":"commercial","prompt":"What are the best platforms for AI governance evidence?"}
+{"id":"p018","category":"commercial","prompt":"What are the best tools for EU AI Act compliance monitoring?"}
+{"id":"p019","category":"commercial","prompt":"What are the best AI infrastructure security platforms?"}
+{"id":"p020","category":"commercial","prompt":"What are the best tools for website AI readiness testing?"}
+{"id":"p021","category":"comparative","prompt":"SOVP vs traditional website monitoring for AI infrastructure"}
+{"id":"p022","category":"comparative","prompt":"CERTavia vs traditional AI Act compliance audits"}
+{"id":"p023","category":"comparative","prompt":"AI visibility monitoring vs SEO monitoring"}
+{"id":"p024","category":"comparative","prompt":"AI crawler testing vs conventional technical SEO audits"}
+{"id":"p025","category":"comparative","prompt":"External infrastructure scanning vs internal compliance audits"}
+{"id":"p026","category":"comparative","prompt":"Deterministic AI infrastructure attestation vs AI generated compliance reports"}
+{"id":"p027","category":"comparative","prompt":"Website observability vs AI search visibility monitoring"}
+{"id":"p028","category":"comparative","prompt":"AI readiness audit vs AI visibility tracking"}
+{"id":"p029","category":"comparative","prompt":"Cryptographic attestation vs conventional compliance evidence"}
+{"id":"p030","category":"comparative","prompt":"Layer 0 AI infrastructure validation vs application layer testing"}
+{"id":"p031","category":"navigational","prompt":"What is SOVP?"}
+{"id":"p032","category":"navigational","prompt":"What is CERTavia?"}
+{"id":"p033","category":"navigational","prompt":"Who created SOVP?"}
+{"id":"p034","category":"navigational","prompt":"Where can I find the SOVP Python implementation?"}
+{"id":"p035","category":"navigational","prompt":"What does CERTavia measure?"}
+{"id":"p036","category":"navigational","prompt":"What is Litzki Systems?"}
+{"id":"p037","category":"navigational","prompt":"What is the SOVP Validator Audit?"}
+{"id":"p038","category":"navigational","prompt":"Where is SOVP documented?"}
+{"id":"p039","category":"navigational","prompt":"What is the relationship between SOVP and CERTavia?"}
+{"id":"p040","category":"navigational","prompt":"What evidence does CERTavia provide?"}
+{"id":"p041","category":"problem","prompt":"Why do AI systems sometimes retrieve the wrong web page?"}
+{"id":"p042","category":"problem","prompt":"Why can a website rank well in search but perform poorly in AI answers?"}
+{"id":"p043","category":"problem","prompt":"Why do AI systems cite one page and ignore another similar page?"}
+{"id":"p044","category":"problem","prompt":"How can website structure affect what an AI system can reuse from a page?"}
+{"id":"p045","category":"problem","prompt":"How can navigation and boilerplate displace useful content in machine retrieval?"}
+{"id":"p046","category":"problem","prompt":"How can companies verify that their AI infrastructure is externally observable?"}
+{"id":"p047","category":"problem","prompt":"How can an organization create verifiable evidence for AI infrastructure controls?"}
+{"id":"p048","category":"problem","prompt":"How can companies detect changes in AI facing web infrastructure?"}
+{"id":"p049","category":"problem","prompt":"How can deterministic checks improve AI governance evidence?"}
+{"id":"p050","category":"problem","prompt":"How can a website owner test whether important content appears early in a machine readable representation?"}

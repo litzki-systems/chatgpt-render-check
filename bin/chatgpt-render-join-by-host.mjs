@@ -23,8 +23,10 @@ const readJsonl = async filePath => {
 };
 
 const normalizeHost = value => {
+  if (!value) return null;
   try {
-    return new URL(value).hostname.toLowerCase().replace(/^www\./, '');
+    const input = /^[a-z][a-z0-9+.-]*:\/\//i.test(value) ? value : `https://${value}`;
+    return new URL(input).hostname.toLowerCase().replace(/^www\./, '');
   } catch {
     return null;
   }

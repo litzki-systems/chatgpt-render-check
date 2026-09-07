@@ -2,3 +2,5 @@ node_modules/
 *.log
 report.md
 report.json
+playwright/.auth/
+playwright/.cache/

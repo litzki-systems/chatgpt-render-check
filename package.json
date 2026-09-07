@@ -1,6 +1,6 @@
 {
   "name": "chatgpt-render-check",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "A reproducible simulation and measurement toolkit for studying observed AI retrieval rendering patterns.",
   "type": "module",
   "bin": {
@@ -11,12 +11,19 @@
     "chatgpt-render-baseline": "./bin/chatgpt-render-baseline.mjs",
     "chatgpt-render-join": "./bin/chatgpt-render-join.mjs",
     "chatgpt-render-observation-validate": "./bin/chatgpt-render-observation-validate.mjs",
-    "chatgpt-render-observation-analysis": "./bin/chatgpt-render-observation-analysis.mjs"
+    "chatgpt-render-observation-analysis": "./bin/chatgpt-render-observation-analysis.mjs",
+    "chatgpt-search-auth": "./scripts/chatgpt-search-auth.mjs",
+    "chatgpt-search-run": "./scripts/chatgpt-search-runner.mjs"
   },
   "scripts": {
     "test:measure": "node tests/measure.test.mjs",
     "validate:observations": "node bin/chatgpt-render-observation-validate.mjs --file experiments/public-chatgpt-baseline/observations.jsonl",
-    "analyze:observations": "node bin/chatgpt-render-observation-analysis.mjs --file experiments/public-chatgpt-baseline/joined.jsonl"
+    "analyze:observations": "node bin/chatgpt-render-observation-analysis.mjs --file experiments/public-chatgpt-baseline/joined.jsonl",
+    "auth:chatgpt": "node scripts/chatgpt-search-auth.mjs",
+    "observe:chatgpt": "node scripts/chatgpt-search-runner.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.55.0"
   },
   "engines": {
     "node": ">=18"

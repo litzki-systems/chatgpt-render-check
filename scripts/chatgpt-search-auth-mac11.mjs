@@ -6,6 +6,7 @@ import path from 'node:path';
 
 const sourceDir = path.join(os.homedir(), 'Library/Application Support/Google/Chrome');
 const automationDir = path.resolve('playwright/chrome-profile');
+const authFile = path.resolve('playwright/.auth/chatgpt.json');
 
 try {
   execFileSync('pgrep', ['-x', 'Google Chrome'], { stdio: 'ignore' });
@@ -16,6 +17,7 @@ try {
 
 await fs.access(sourceDir);
 await fs.mkdir(path.dirname(automationDir), { recursive: true });
+await fs.mkdir(path.dirname(authFile), { recursive: true });
 
 console.log('Copying the existing Chrome profile into the local automation profile.');
 console.log('The source profile is left unchanged.');
@@ -41,10 +43,12 @@ const page = await context.newPage();
 await page.goto('https://chatgpt.com/', { waitUntil: 'domcontentloaded', timeout: 90000 });
 console.log('Automation Chrome is open with the copied profile.');
 console.log('Verify that ChatGPT is already logged in.');
+console.log('If the account is logged out, use your normal login method.');
 console.log('When the normal ChatGPT interface is visible, press Enter here.');
 await new Promise((resolve) => {
   process.stdin.resume();
   process.stdin.once('data', resolve);
 });
+await context.storageState({ path: authFile });
 await context.close();
-console.log(`Saved automation profile to ${automationDir}`);
+console.log(`Saved authenticated state to ${authFile}`);

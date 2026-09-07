@@ -74,8 +74,10 @@ async function waitStable(page) {
   }
 }
 
-async function collectSources(page) {
-  const containers = [page.getByRole('dialog').last(), page.locator('[data-testid*="source" i]').last(), page.locator('aside').last()];
+async function collectSources(page, sourcesPanelOpened) {
+  const containers = [];
+  if (sourcesPanelOpened) containers.push(page.getByRole('dialog').last());
+  containers.push(page.locator('[data-testid*="source" i]').last());
   for (const container of containers) {
     try {
       if (!(await container.isVisible({ timeout: 400 }))) continue;
@@ -111,7 +113,6 @@ function nextRun(id, ids) { let max = 0; for (const x of ids) if (x.startsWith(`
 
 async function runObservation(prompt, run, ids, worker) {
   const id = `${prompt.id}-run${String(run).padStart(3, '0')}`;
-  const profileDir = path.resolve(`${profileBase}-worker-${worker}`);
   const page = await worker.context.newPage();
   page.setDefaultTimeout(timeoutMs);
   console.log(`Running ${id}: ${prompt.prompt}`);
@@ -123,17 +124,20 @@ async function runObservation(prompt, run, ids, worker) {
     await composer.waitFor({ state: 'visible', timeout: timeoutMs });
     await composer.fill(prompt.prompt); await composer.press('Enter'); await waitStable(page);
     let sourcesOpened = false;
-    try { const b = page.getByRole('button', { name: /^Sources?$/i }).last(); if (await b.isVisible({ timeout: 800 })) { await b.click(); sourcesOpened = true; await page.waitForTimeout(400); } } catch {}
-    const sources = await collectSources(page);
+    try {
+      const b = page.getByRole('button', { name: /^(Sources?|Quellen)$/i }).last();
+      if (await b.isVisible({ timeout: 800 })) { await b.click(); sourcesOpened = true; await page.waitForTimeout(400); }
+    } catch {}
+    const sources = await collectSources(page, sourcesOpened);
     let screenshotPath = null;
     if (screenshot) { screenshotPath = path.join(screenshotDir, `${id}.png`); await page.screenshot({ path: screenshotPath, fullPage: true }); }
     const record = { id, prompt_id: prompt.id, category: prompt.category, prompt: prompt.prompt, observation_run: String(run), observed_at: new Date().toISOString(), product: 'chatgpt-web', mode: 'search', search_activated: true, sources_panel_opened: sourcesOpened, response_url: page.url(), screenshot_path: screenshotPath ? path.relative(process.cwd(), screenshotPath) : null, source_count: sources.length, sources: sources.map((s, n) => ({ url: s.href, title: s.text || s.aria || null, source_position: n + 1, citation_visible: true })), response_text: (await textOf(page.locator('body'))).slice(-50000) };
-    await worker.records.push(record);
+    worker.records.push(record);
     ids.add(id);
     console.log(`  captured ${record.source_count} external URLs`);
   } catch (error) {
     const record = { id, prompt_id: prompt.id, category: prompt.category, prompt: prompt.prompt, observation_run: String(run), observed_at: new Date().toISOString(), product: 'chatgpt-web', mode: 'search', automation_error: true, error: error.message || String(error), sources: [] };
-    await worker.records.push(record); ids.add(id); console.error(`  ERROR: ${record.error}`);
+    worker.records.push(record); ids.add(id); console.error(`  ERROR: ${record.error}`);
   } finally { await page.close(); }
 }
 

@@ -32,6 +32,20 @@ jobs:
       - name: Install renderer dependencies
         run: pip install -r requirements.txt
 
+      - name: Run regression tests
+        run: npm run test:measure
+
+      - name: Fetch pinned Tranco snapshot
+        run: |
+          mkdir -p experiments
+          curl --fail --location --retry 3 --connect-timeout 20 --max-time 180 \
+            'https://tranco-list.eu/download/74V6X/1000000' \
+            --output experiments/tranco-74V6X.csv
+          echo 'f759ed99b859b05f098ec5e281bd4a993e6223fd79920af92febb3c9709eef28  experiments/tranco-74V6X.csv' | sha256sum --check
+          python3 scripts/extract-tranco-top1000.py \
+            experiments/tranco-74V6X.csv \
+            experiments/tranco-74V6X-top1000.csv
+
       - name: Run Tranco benchmark
         run: |
           mkdir -p experiments/results

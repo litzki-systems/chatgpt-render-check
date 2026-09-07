@@ -141,7 +141,7 @@ async function runObservation(prompt, run, ids, worker) {
       const b = page.getByRole('button', { name: /^(Sources?|Quellen)$/i }).last();
       if (await b.isVisible({ timeout: 800 })) { await b.click(); sourcesOpened = true; await page.waitForTimeout(400); }
     } catch {}
-    const sources = await collectSources(page, sourcesPanelOpened = sourcesOpened);
+    const sources = await collectSources(page, sourcesOpened);
     let screenshotPath = null;
     if (screenshot) { screenshotPath = path.join(screenshotDir, `${id}.png`); await page.screenshot({ path: screenshotPath, fullPage: true }); }
     const record = { id, prompt_id: prompt.id, category: prompt.category, prompt: prompt.prompt, observation_run: String(run), observed_at: new Date().toISOString(), product: 'chatgpt-web', mode: 'search', search_activated: true, sources_panel_opened: sourcesOpened, response_url: page.url(), screenshot_path: screenshotPath ? path.relative(process.cwd(), screenshotPath) : null, source_count: sources.length, sources: sources.map((s, n) => ({ url: s.href, title: s.text || s.aria || null, source_position: n + 1, citation_visible: true })), response_text: await textOf(page.locator('body')) };

@@ -1,0 +1,48 @@
+name: Tranco renderer benchmark
+
+on:
+  workflow_dispatch:
+    inputs:
+      concurrency:
+        description: Parallel renderer workers
+        required: false
+        default: '4'
+      timeout:
+        description: Per URL timeout in milliseconds
+        required: false
+        default: '10000'
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Install renderer dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run Tranco benchmark
+        run: |
+          mkdir -p experiments/results
+          node bin/chatgpt-render-benchmark.mjs \
+            --file experiments/tranco-74V6X-top1000.csv \
+            --out experiments/results/tranco-74V6X-render.jsonl \
+            --concurrency "${{ inputs.concurrency }}" \
+            --timeout "${{ inputs.timeout }}"
+
+      - name: Upload benchmark results
+        uses: actions/upload-artifact@v4
+        with:
+          name: tranco-74V6X-render-results
+          path: experiments/results/tranco-74V6X-render.jsonl

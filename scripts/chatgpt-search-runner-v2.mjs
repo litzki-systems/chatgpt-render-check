@@ -35,7 +35,6 @@ async function activateSearch(page) {
     page.getByRole('menuitem', { name: /^(Search|Web search|Suchen|Websuche)$/i }).first(),
   ];
   for (const item of direct) if (await clickVisible(item)) return true;
-
   const addButton = page.getByRole('button', { name: /Dateien und mehr hinzufügen|Add files and more/i }).first();
   if (await clickVisible(addButton)) {
     await page.waitForTimeout(300);
@@ -46,7 +45,6 @@ async function activateSearch(page) {
     ];
     for (const item of menuItems) if (await clickVisible(item)) return true;
   }
-
   const composer = page.locator('textarea').last();
   if (await composer.isVisible({ timeout: 1000 })) {
     await composer.fill('/');
@@ -74,32 +72,18 @@ async function waitStable(page) {
   }
 }
 
-async function scrollResponseToBottom(page) {
-  let previousHeight = 0;
-  let stablePasses = 0;
-  for (let pass = 0; pass < 30; pass += 1) {
-    const state = await page.evaluate(() => {
-      const elements = [document.scrollingElement, ...document.querySelectorAll('*')];
-      let target = document.scrollingElement;
-      let maxHeight = target?.scrollHeight ?? 0;
-      for (const el of elements) {
-        if (!(el instanceof HTMLElement)) continue;
-        const style = getComputedStyle(el);
-        if (!['auto', 'scroll'].includes(style.overflowY)) continue;
-        if (el.scrollHeight <= el.clientHeight + 20) continue;
-        if (el.scrollHeight > maxHeight) { maxHeight = el.scrollHeight; target = el; }
-      }
-      if (target) target.scrollTop = target.scrollHeight;
-      window.scrollTo(0, document.documentElement.scrollHeight);
-      return { scrollHeight: maxHeight };
-    });
-    await sleep(500);
-    if (state.scrollHeight === previousHeight) stablePasses += 1;
-    else stablePasses = 0;
-    previousHeight = state.scrollHeight;
-    if (stablePasses >= 3) break;
-  }
-  await page.waitForTimeout(500);
+function normalizeSourceUrl(value) {
+  if (!value) return null;
+  const markdown = value.match(/^\[.*?\]\((https?:\/\/[^)]+)\)$/i);
+  const candidate = markdown ? markdown[1] : value;
+  return /^https?:\/\//i.test(candidate) ? candidate : null;
+}
+
+function cleanSourceTitle(value) {
+  return (value || '')
+    .replace(/^[A-Z]{1,3}(?=[A-Z][a-z])/, '')
+    .replace(/\s+/g, ' ')
+    .trim() || null;
 }
 
 async function collectSources(page, sourcesPanelOpened) {
@@ -112,8 +96,9 @@ async function collectSources(page, sourcesPanelOpened) {
       const links = await container.locator('a[href]').evaluateAll((anchors) => anchors.map((a) => ({ href: a.href, text: (a.textContent || '').trim(), aria: a.getAttribute('aria-label') || '' })));
       const seen = new Set(); const unique = [];
       for (const item of links) {
-        if (!/^https?:\/\//i.test(item.href) || /^(https?:\/\/)?(chatgpt\.com|openai\.com)(\/|$)/i.test(item.href) || seen.has(item.href)) continue;
-        seen.add(item.href); unique.push(item);
+        const href = normalizeSourceUrl(item.href);
+        if (!href || /^(https?:\/\/)?(chatgpt\.com|openai\.com)(\/|$)/i.test(href) || seen.has(href)) continue;
+        seen.add(href); unique.push({ href, text: cleanSourceTitle(item.text), aria: cleanSourceTitle(item.aria) });
       }
       if (unique.length) return unique;
     } catch {}
@@ -151,16 +136,15 @@ async function runObservation(prompt, run, ids, worker) {
     const composer = page.locator('textarea').last();
     await composer.waitFor({ state: 'visible', timeout: timeoutMs });
     await composer.fill(prompt.prompt); await composer.press('Enter'); await waitStable(page);
-    await scrollResponseToBottom(page);
     let sourcesOpened = false;
     try {
       const b = page.getByRole('button', { name: /^(Sources?|Quellen)$/i }).last();
-      if (await b.isVisible({ timeout: 800 })) { await b.click(); sourcesOpened = true; await page.waitForTimeout(500); }
+      if (await b.isVisible({ timeout: 800 })) { await b.click(); sourcesOpened = true; await page.waitForTimeout(400); }
     } catch {}
-    const sources = await collectSources(page, sourcesOpened);
+    const sources = await collectSources(page, sourcesPanelOpened = sourcesOpened);
     let screenshotPath = null;
     if (screenshot) { screenshotPath = path.join(screenshotDir, `${id}.png`); await page.screenshot({ path: screenshotPath, fullPage: true }); }
-    const record = { id, prompt_id: prompt.id, category: prompt.category, prompt: prompt.prompt, observation_run: String(run), observed_at: new Date().toISOString(), product: 'chatgpt-web', mode: 'search', search_activated: true, sources_panel_opened: sourcesOpened, response_url: page.url(), screenshot_path: screenshotPath ? path.relative(process.cwd(), screenshotPath) : null, source_count: sources.length, sources: sources.map((s, n) => ({ url: s.href, title: s.text || s.aria || null, source_position: n + 1, citation_visible: true })), response_text: (await textOf(page.locator('body'))).slice(-50000) };
+    const record = { id, prompt_id: prompt.id, category: prompt.category, prompt: prompt.prompt, observation_run: String(run), observed_at: new Date().toISOString(), product: 'chatgpt-web', mode: 'search', search_activated: true, sources_panel_opened: sourcesOpened, response_url: page.url(), screenshot_path: screenshotPath ? path.relative(process.cwd(), screenshotPath) : null, source_count: sources.length, sources: sources.map((s, n) => ({ url: s.href, title: s.text || s.aria || null, source_position: n + 1, citation_visible: true })), response_text: await textOf(page.locator('body')) };
     worker.records.push(record);
     ids.add(id);
     console.log(`  captured ${record.source_count} external URLs`);
@@ -175,12 +159,8 @@ async function main() {
   await fs.mkdir(path.dirname(outputFile), { recursive: true }); if (screenshot) await fs.mkdir(screenshotDir, { recursive: true });
   const ids = await existingIds();
   const jobs = [];
-  for (const prompt of prompts) {
-    let run = nextRun(prompt.id, ids);
-    for (let i = 0; i < runs; i++, run++) jobs.push({ prompt, run });
-  }
-  const records = [];
-  let cursor = 0;
+  for (const prompt of prompts) { let run = nextRun(prompt.id, ids); for (let i = 0; i < runs; i++, run++) jobs.push({ prompt, run }); }
+  const records = []; let cursor = 0;
   async function worker(workerId) {
     const context = await chromium.launchPersistentContext(path.resolve(`${profileBase}-worker-${workerId}`), { channel: 'chrome', headless: false });
     const workerState = { context, records };
@@ -195,10 +175,7 @@ async function main() {
     const existingSet = new Set(existing.split(/\r?\n/).filter(Boolean).map((line) => { try { return JSON.parse(line).id; } catch { return null; } }).filter(Boolean));
     for (const record of records) if (!existingSet.has(record.id)) await handle.write(`${JSON.stringify(record)}\n`);
   } finally { await handle.close(); }
-  if (gitSync && records.length) {
-    sync(`batch ${start}-${start + prompts.length - 1}`);
-    console.log(`synced ${records.length} raw observations to Git`);
-  }
+  if (gitSync && records.length) { sync(`batch ${start}-${start + prompts.length - 1}`); console.log(`synced ${records.length} raw observations to Git`); }
   console.log(`Finished ${jobs.length} observation runs with concurrency ${Math.min(concurrency, jobs.length)}.`);
 }
 main();

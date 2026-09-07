@@ -4,7 +4,8 @@
   "description": "A reproducible simulation of ChatGPT's observed retrieval rendering for a page — HTML rendered to markdown and chunked to match observed ChatGPT output.",
   "type": "module",
   "bin": {
-    "chatgpt-render-check": "./bin/chatgpt-render-check.mjs"
+    "chatgpt-render-check": "./bin/chatgpt-render-check.mjs",
+    "chatgpt-render-measure": "./bin/chatgpt-render-measure.mjs"
   },
   "engines": {
     "node": ">=18"

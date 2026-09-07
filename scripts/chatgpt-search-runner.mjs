@@ -36,38 +36,77 @@ async function textOf(locator) {
   try { return (await locator.innerText()).trim(); } catch { return ''; }
 }
 
+async function clickVisible(locator) {
+  try {
+    if (await locator.isVisible({ timeout: 1500 })) {
+      await locator.click();
+      return true;
+    }
+  } catch {}
+  return false;
+}
+
 async function clickSearch(page) {
-  const candidates = [
+  const directSearch = [
     page.getByRole('button', { name: /^Search$/i }).first(),
+    page.getByRole('menuitem', { name: /^Search$/i }).first(),
     page.getByText('Search', { exact: true }).first(),
   ];
-  for (const candidate of candidates) {
-    try {
-      if (await candidate.isVisible({ timeout: 1500 })) {
-        await candidate.click();
-        return true;
-      }
-    } catch {}
+  for (const candidate of directSearch) {
+    if (await clickVisible(candidate)) return true;
   }
+
+  const tools = [
+    page.getByRole('button', { name: /View all tools/i }).first(),
+    page.getByRole('button', { name: /^Tools$/i }).first(),
+    page.getByText('View all tools', { exact: true }).first(),
+  ];
+  for (const candidate of tools) {
+    if (await clickVisible(candidate)) {
+      await page.waitForTimeout(300);
+      const searchAfterMenu = [
+        page.getByRole('menuitem', { name: /^Search$/i }).first(),
+        page.getByRole('button', { name: /^Search$/i }).first(),
+        page.getByText('Search', { exact: true }).first(),
+      ];
+      for (const searchCandidate of searchAfterMenu) {
+        if (await clickVisible(searchCandidate)) return true;
+      }
+    }
+  }
+
   return false;
 }
 
 async function collectSources(page) {
-  const links = await page.locator('a[href]').evaluateAll((anchors) => anchors.map((a) => ({
-    href: a.href,
-    text: (a.textContent || '').trim(),
-    aria: a.getAttribute('aria-label') || '',
-  })));
-  const unique = [];
-  const seen = new Set();
-  for (const item of links) {
-    if (!/^https?:\/\//i.test(item.href)) continue;
-    if (/^(https?:\/\/)?(chatgpt\.com|openai\.com)(\/|$)/i.test(item.href)) continue;
-    if (seen.has(item.href)) continue;
-    seen.add(item.href);
-    unique.push(item);
+  const containers = [
+    page.getByRole('dialog').last(),
+    page.locator('[data-testid*="source" i]').last(),
+    page.locator('aside').last(),
+  ];
+
+  for (const container of containers) {
+    try {
+      if (!(await container.isVisible({ timeout: 500 }))) continue;
+      const links = await container.locator('a[href]').evaluateAll((anchors) => anchors.map((a) => ({
+        href: a.href,
+        text: (a.textContent || '').trim(),
+        aria: a.getAttribute('aria-label') || '',
+      })));
+      const unique = [];
+      const seen = new Set();
+      for (const item of links) {
+        if (!/^https?:\/\//i.test(item.href)) continue;
+        if (/^(https?:\/\/)?(chatgpt\.com|openai\.com)(\/|$)/i.test(item.href)) continue;
+        if (seen.has(item.href)) continue;
+        seen.add(item.href);
+        unique.push(item);
+      }
+      if (unique.length) return unique;
+    } catch {}
   }
-  return unique;
+
+  return [];
 }
 
 async function waitForStableResponse(page) {
@@ -144,6 +183,7 @@ async function runObservation(page, prompt, run) {
   await page.goto('https://chatgpt.com/', { waitUntil: 'domcontentloaded', timeout: timeoutMs });
   await page.waitForTimeout(1500);
   const searchActivated = await clickSearch(page);
+  if (!searchActivated) throw new Error('Could not explicitly activate ChatGPT Search via the tools menu');
   const composer = page.locator('textarea').last();
   await composer.waitFor({ state: 'visible', timeout: timeoutMs });
   await composer.fill(prompt.prompt);

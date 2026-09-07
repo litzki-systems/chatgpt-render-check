@@ -1,11 +1,12 @@
 {
   "name": "chatgpt-render-check",
-  "version": "1.0.0",
-  "description": "A reproducible simulation of ChatGPT's observed retrieval rendering for a page — HTML rendered to markdown and chunked to match observed ChatGPT output.",
+  "version": "1.1.0",
+  "description": "A reproducible simulation and measurement toolkit for studying observed AI retrieval rendering patterns.",
   "type": "module",
   "bin": {
     "chatgpt-render-check": "./bin/chatgpt-render-check.mjs",
-    "chatgpt-render-measure": "./bin/chatgpt-render-measure.mjs"
+    "chatgpt-render-measure": "./bin/chatgpt-render-measure.mjs",
+    "chatgpt-render-dataset": "./bin/chatgpt-render-dataset.mjs"
   },
   "engines": {
     "node": ">=18"

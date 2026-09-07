@@ -1,0 +1,28 @@
+name: Observation tooling validation
+
+on:
+  push:
+    paths:
+      - 'bin/chatgpt-render-observation-*.mjs'
+      - 'experiments/public-chatgpt-baseline/observations.example.jsonl'
+      - 'tests/**'
+      - 'package.json'
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Syntax check observation tools
+        run: |
+          node --check bin/chatgpt-render-observation-validate.mjs
+          node --check bin/chatgpt-render-observation-analysis.mjs
+          node --check bin/chatgpt-render-join.mjs
+      - name: Validate example observation data
+        run: node bin/chatgpt-render-observation-validate.mjs --file experiments/public-chatgpt-baseline/observations.example.jsonl
+      - name: Run regression tests
+        run: npm run test:measure

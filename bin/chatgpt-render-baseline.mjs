@@ -26,13 +26,14 @@ const quantile = (values, q) => {
 };
 const median = values => quantile(values, 0.5);
 const fmt = value => value == null ? 'n/a' : Number.isInteger(value) ? String(value) : value.toFixed(3);
-
 const values = key => rendered.map(r => r.measurements?.[key]).filter(Number.isFinite);
+
 const firstRelevant = values('firstRelevantChunk');
 const displacement = values('contentDisplacementWords');
 const displacementRatio = values('contentDisplacementRatio');
 const totalWords = values('totalWords');
-const visibleCoverage = values('visibleCoverage');
+const visibleCoveragePct = values('visibleCoverage').map(x => x * 100);
+const displacementRatioPct = displacementRatio.map(x => x * 100);
 
 const linesOut = [
   '# Renderer Baseline', '',
@@ -45,10 +46,10 @@ const linesOut = [
   '| Measurement | Median | P75 | P90 | P95 | Maximum |',
   '| --- | ---: | ---: | ---: | ---: | ---: |',
   `| Total rendered words | ${fmt(median(totalWords))} | ${fmt(quantile(totalWords,.75))} | ${fmt(quantile(totalWords,.9))} | ${fmt(quantile(totalWords,.95))} | ${fmt(Math.max(...totalWords))} |`,
-  `| Visible coverage | ${fmt(median(visibleCoverage * 100))}% | ${fmt(quantile(visibleCoverage.map(x=>x*100),.75))}% | ${fmt(quantile(visibleCoverage.map(x=>x*100),.9))}% | ${fmt(quantile(visibleCoverage.map(x=>x*100),.95))}% | ${fmt(Math.max(...visibleCoverage)*100)}% |`,
+  `| Visible coverage | ${fmt(median(visibleCoveragePct))}% | ${fmt(quantile(visibleCoveragePct,.75))}% | ${fmt(quantile(visibleCoveragePct,.9))}% | ${fmt(quantile(visibleCoveragePct,.95))}% | ${fmt(Math.max(...visibleCoveragePct))}% |`,
   `| First relevant chunk | ${fmt(median(firstRelevant))} | ${fmt(quantile(firstRelevant,.75))} | ${fmt(quantile(firstRelevant,.9))} | ${fmt(quantile(firstRelevant,.95))} | ${fmt(Math.max(...firstRelevant))} |`,
   `| Content displacement, words | ${fmt(median(displacement))} | ${fmt(quantile(displacement,.75))} | ${fmt(quantile(displacement,.9))} | ${fmt(quantile(displacement,.95))} | ${fmt(Math.max(...displacement))} |`,
-  `| Content displacement ratio | ${fmt(median(displacementRatio)*100)}% | ${fmt(quantile(displacementRatio.map(x=>x*100),.75))}% | ${fmt(quantile(displacementRatio.map(x=>x*100),.9))}% | ${fmt(quantile(displacementRatio.map(x=>x*100),.95))}% | ${fmt(Math.max(...displacementRatio)*100)}% |`, '',
+  `| Content displacement ratio | ${fmt(median(displacementRatioPct))}% | ${fmt(quantile(displacementRatioPct,.75))}% | ${fmt(quantile(displacementRatioPct,.9))}% | ${fmt(quantile(displacementRatioPct,.95))}% | ${fmt(Math.max(...displacementRatioPct))}% |`, '',
   `Rows with a detected first relevant anchor: ${firstRelevant.length} of ${rendered.length}.`,
   `Rows with zero rendered words: ${empty.length}.`,
   `Rows with retrieval or HTTP errors: ${errors.length}.`, '',

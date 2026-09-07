@@ -6,7 +6,8 @@
   "bin": {
     "chatgpt-render-check": "./bin/chatgpt-render-check.mjs",
     "chatgpt-render-measure": "./bin/chatgpt-render-measure.mjs",
-    "chatgpt-render-dataset": "./bin/chatgpt-render-dataset.mjs"
+    "chatgpt-render-dataset": "./bin/chatgpt-render-dataset.mjs",
+    "chatgpt-render-benchmark": "./bin/chatgpt-render-benchmark.mjs"
   },
   "engines": {
     "node": ">=18"

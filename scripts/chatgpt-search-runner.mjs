@@ -17,7 +17,7 @@ const start = Number(args.get('start') ?? 1);
 const limit = Number(args.get('limit') ?? 50);
 const delayMs = Number(args.get('delay-ms') ?? 5000);
 const timeoutMs = Number(args.get('timeout-ms') ?? 90000);
-const authFile = path.resolve(args.get('auth') ?? 'playwright/.auth/chatgpt.json');
+const profileDir = path.resolve(args.get('profile') ?? 'playwright/chrome-profile');
 
 if (!Number.isInteger(runs) || runs < 1) throw new Error('--runs must be a positive integer');
 if (!Number.isInteger(start) || start < 1) throw new Error('--start must be >= 1');
@@ -113,8 +113,10 @@ async function runObservation(page, prompt, run) {
 
 await fs.mkdir(path.dirname(outputFile), { recursive: true });
 const handle = await fs.open(outputFile, 'a');
-const browser = await chromium.launch({ channel: 'chrome', headless: false });
-const context = await browser.newContext({ storageState: authFile });
+const context = await chromium.launchPersistentContext(profileDir, {
+  channel: 'chrome',
+  headless: false,
+});
 const page = await context.newPage();
 page.setDefaultTimeout(timeoutMs);
 
@@ -150,7 +152,5 @@ try {
 } finally {
   await handle.close();
   await context.close();
-  await browser.close();
+  console.log(`Finished ${prompts.length * runs} observation runs.`);
 }
-
-console.log(`Finished ${prompts.length * runs} observation runs.`);

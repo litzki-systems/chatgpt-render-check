@@ -65,13 +65,11 @@ No claim is made that the leading chunks are the only content available to a mod
 
 ## Benchmark corpus
 
-The repository includes a fixed benchmark extracted from the **Tranco list 74V6X**, generated on **06 September 2026**. The Tranco snapshot aggregates the Crux, Farsight, Majestic, Radar, and Umbrella lists over 08 August 2026 to 06 September 2026 and combines them using the Dowdall rule. Only pay-level domains were retained by Tranco. The benchmark file contains the first 1,000 domains of that 1,000,000-domain snapshot.
+The benchmark uses the fixed **Tranco list 74V6X**, generated on **06 September 2026**. The snapshot aggregates the Crux, Farsight, Majestic, Radar, and Umbrella lists over 08 August 2026 to 06 September 2026 and combines them using the Dowdall rule. Only pay-level domains were retained by Tranco. Our benchmark is the first 1,000 domains of that 1,000,000-domain snapshot.
+
+The original CSV supplied for the experiment is kept as the local benchmark artifact. The repository records the exact snapshot and its permanent source so the benchmark can be regenerated without ambiguity.
 
 The benchmark is an independent reference population for renderer measurements. Tranco rank is not treated as an AI visibility, retrieval, citation, or quality score.
-
-Benchmark file:
-
-`experiments/tranco-74V6X-top1000.csv`
 
 Source: [Tranco List 74V6X](https://tranco-list.eu/list/74V6X)
 
@@ -87,70 +85,14 @@ Example:
 {"id":"obs-0001","observed_at":"2026-09-07T20:00:00Z","prompt":"Which project management tools are best for a small team?","url":"https://example.com/page","cited":true,"engine":"ChatGPT Search","source_position":2}
 ```
 
-The dataset processor fetches each URL, runs the renderer, and appends deterministic renderer measurements:
-
-```bash
-node bin/chatgpt-render-dataset.mjs \
-  --file observations.jsonl \
-  --out rendered.jsonl
-```
-
-See:
-
-* `docs/methodology.md` for the evidence model and research boundaries
-* `docs/data-format.md` for the observation schema
-* `docs/public-experiment.md` for the public experiment protocol
+The dataset processor fetches each URL, runs the renderer, and appends deterministic renderer measurements.
 
 ## Reproducible commands
 
-### Render one or more pages
-
-```bash
-node bin/chatgpt-render-check.mjs https://example.com/ https://example.com/about
-```
-
-### Render a URL list
-
 ```bash
 node bin/chatgpt-render-check.mjs --file urls.txt --out report.md
-```
-
-### Produce measurements
-
-```bash
 node bin/chatgpt-render-measure.mjs https://example.com/
-```
-
-### Process an observation dataset
-
-```bash
-node bin/chatgpt-render-dataset.mjs \
-  --file observations.jsonl \
-  --out rendered.jsonl
-```
-
-## Options
-
-| Flag | Default | Meaning |
-|---|---:|---|
-| `--file <path>` | none | Read URLs or observations from a file |
-| `--out <path>` | stdout | Write output to a file |
-| `--format <md\|json>` | `md` | Output format for the basic renderer |
-| `--chunk-words <n>` | `170` | Target words per chunk |
-| `--visible <n>` | `3` | Leading chunks flagged by the current hypothesis |
-| `--timeout <ms>` | `10000` | Per URL fetch and render timeout |
-
-## Requirements
-
-* Node.js 18 or newer
-* Python 3
-* `html2text`
-* `beautifulsoup4`
-
-Install Python dependencies with:
-
-```bash
-pip install -r requirements.txt
+node bin/chatgpt-render-dataset.mjs --file observations.jsonl --out rendered.jsonl
 ```
 
 ## Research boundaries

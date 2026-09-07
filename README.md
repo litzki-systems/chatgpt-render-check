@@ -1,87 +1,187 @@
 # chatgpt-render-check
 
-A reproducible **simulation** of ChatGPT's observed retrieval rendering for a
-page — not what a browser renders, not what a generic HTML-to-text converter
-produces, and not a verified inside view of ChatGPT's actual pipeline (we have
-no access to that). It's a best-effort reconstruction, tuned against observed
-output, of what ChatGPT's retrieval step *appears* to produce.
+A reproducible simulation and measurement toolkit for studying observed AI retrieval rendering patterns.
 
-## Why html2text, and why strip nav/header/footer/aside
+## What this project is
 
-Parser choice based on a Peec AI control test (Metehan Yesilyurt, September
-2026): comparing candidate parsers' output against samples of actual ChatGPT
-retrieval output, `html2text` was the closest match on several fingerprints
-(bullet format, heading format, table separators). Turndown, markdownify and
-Trafilatura each matched only 1–2 of those in that comparison, so none of the
-three are used here, not even for comparison — this is a working hypothesis
-from one control test, not a confirmed spec of ChatGPT's internals.
+This project reconstructs an observed retrieval representation of a web page. The current pipeline is:
 
-The same control test's observation was that ChatGPT's retrieval step appears
-to strip `<nav>`/`<header>`/`<footer>`/`<aside>` before rendering. This tool
-reproduces that stripping step. Without it, most pages produce a first chunk
-that's pure navigation — an artifact of the simulation, not resembling the
-observed real output.
+```text
+HTML
+  ↓
+structural cleanup
+  ↓
+html2text
+  ↓
+paragraph based chunks
+  ↓
+measurements
+```
 
-The rendered markdown is then split into ~170-word chunks, matching the chunk
-size observed in that control test. The first 1–3 chunks are flagged as
-"visible to the model" as a hypothesis based on that same observation, not as
-a guaranteed or documented ChatGPT behavior — treat it as the best current
-approximation, to be revised if further testing contradicts it.
+It is a **simulation**, not an inside view of ChatGPT. We do not have access to ChatGPT's internal retrieval implementation.
 
-**This is diagnostic only** — it does not rank or score a page, and it is not
-a claim about ChatGPT's actual internal retrieval implementation. It answers
-a narrower, testable question: *given our current best simulation of that
-retrieval step, what text would this URL produce?* Metehan's Peec AI
-observations are the evidence base; this tool is a reproducible simulation of
-that observation, useful for spotting whether content you want surfaced (an
-AI summary block, key claims, structured facts) lands early in that simulated
-output or is buried further down — not for asserting what ChatGPT will do.
+The original renderer was built from a September 2026 Peec AI control observation by Metehan Yesilyurt. That observation suggested that `html2text` was the closest match among tested parser fingerprints, that common structural containers were removed before rendering, and that the resulting text was divided into blocks of roughly 170 words. Those observations remain hypotheses. They are deliberately exposed as configuration rather than treated as a specification.
+
+## Why this matters
+
+The project has two separate research layers.
+
+### Renderer layer
+
+The renderer asks:
+
+> Given the current reconstruction hypothesis, what text representation and chunk structure does this URL produce?
+
+### Observation layer
+
+The experiment asks:
+
+> Do measurable properties of that representation differ between pages that ChatGPT publicly cites and comparable pages that it does not cite?
+
+The second question is the research direction. It can be investigated with public observations and does not require access to Peec's private dataset.
+
+OpenAI documents that ChatGPT Search can return citations and that users can inspect cited sources. OpenAI also notes that search results and citations can be incomplete, outdated, or incorrect. Therefore this project treats citations as observable outcomes, not as complete evidence of internal retrieval.
+
+## Current measurements
+
+`chatgpt-render-measure` calculates:
+
+* total rendered words
+* total chunks
+* coverage of the leading chunks
+* semantic anchor positions
+* first relevant anchor
+* content displacement in words
+* content displacement ratio
+* anchor coverage in the leading chunks
+
+The semantic anchors are heuristics. They are measurement aids, not a semantic model of ChatGPT.
+
+No AI visibility score is produced.
+
+No citation probability is produced.
+
+No claim is made that the leading chunks are the only content available to a model.
+
+## Public observation dataset
+
+The repository supports a JSONL based observation workflow. A researcher records what is publicly visible in ChatGPT Search and keeps that observation separate from renderer output.
+
+Example:
+
+```json
+{"id":"obs-0001","observed_at":"2026-09-07T20:00:00Z","prompt":"Which project management tools are best for a small team?","url":"https://example.com/page","cited":true,"engine":"ChatGPT Search","source_position":2}
+```
+
+The dataset processor fetches each URL, runs the renderer, and appends deterministic renderer measurements:
+
+```bash
+node bin/chatgpt-render-dataset.mjs \
+  --file observations.jsonl \
+  --out rendered.jsonl
+```
+
+See:
+
+* `docs/methodology.md` for the evidence model and research boundaries
+* `docs/data-format.md` for the observation schema
+* `docs/public-experiment.md` for the public experiment protocol
+
+## Reproducible commands
+
+### Render one or more pages
+
+```bash
+node bin/chatgpt-render-check.mjs https://example.com/ https://example.com/about
+```
+
+### Render a URL list
+
+```bash
+node bin/chatgpt-render-check.mjs --file urls.txt --out report.md
+```
+
+### Produce measurements
+
+```bash
+node bin/chatgpt-render-measure.mjs https://example.com/
+```
+
+### Process an observation dataset
+
+```bash
+node bin/chatgpt-render-dataset.mjs \
+  --file observations.jsonl \
+  --out rendered.jsonl
+```
+
+## Options
+
+| Flag | Default | Meaning |
+|---|---:|---|
+| `--file <path>` | none | Read URLs or observations from a file |
+| `--out <path>` | stdout | Write output to a file |
+| `--format <md\|json>` | `md` | Output format for the basic renderer |
+| `--chunk-words <n>` | `170` | Target words per chunk |
+| `--visible <n>` | `3` | Leading chunks flagged by the current hypothesis |
+| `--timeout <ms>` | `10000` | Per URL fetch and render timeout |
 
 ## Requirements
 
-- Node.js ≥ 18 (uses the built-in `fetch`)
-- Python 3 with `html2text` and `beautifulsoup4`:
+* Node.js 18 or newer
+* Python 3
+* `html2text`
+* `beautifulsoup4`
 
-  ```bash
-  pip install -r requirements.txt
-  ```
-
-## Usage
+Install Python dependencies with:
 
 ```bash
-# One or more URLs directly
-node bin/chatgpt-render-check.mjs https://example.com/ https://example.com/about
-
-# From a file (one URL per line, # comments allowed)
-node bin/chatgpt-render-check.mjs --file urls.txt --out report.md
-
-# JSON instead of markdown
-node bin/chatgpt-render-check.mjs https://example.com/ --format json --out report.json
+pip install -r requirements.txt
 ```
 
-### Options
+## Research boundaries
 
-| Flag | Default | Meaning |
-|---|---|---|
-| `--file <path>` | — | Read URLs from a file instead of/in addition to argv |
-| `--out <path>` | stdout | Write the report here |
-| `--format <md\|json>` | `md` | Output format |
-| `--chunk-words <n>` | `170` | Words per chunk |
-| `--visible <n>` | `3` | How many leading chunks count as "visible to the model" |
-| `--timeout <ms>` | `10000` | Per-URL fetch/render timeout |
+The project distinguishes four evidence levels:
 
-### As a library
+1. **Observed rendering evidence**. Output observed by Metehan's control test.
+2. **Simulation**. Our reproducible reconstruction of that observation.
+3. **Public outcome observation**. Sources and citations visibly returned by ChatGPT Search.
+4. **Intervention evidence**. Repeated before and after observations after a controlled page change.
 
-```js
-import { fetchChatgptPreview } from './lib/render.mjs';
+A renderer measurement alone cannot establish retrieval probability, citation probability, ranking impact, or causality.
 
-const preview = await fetchChatgptPreview('https://example.com/');
-// { url, renderer, chunkWords, totalChunks, visibleToModel: [...], allChunks: [...] }
-// or { url, error } on failure — never throws
-```
+## Roadmap
 
-## Output
+### Stage 1. Renderer fidelity
 
-A markdown (or JSON) report with, per URL: total chunk count, which chunks
-this simulation flags as visible to the model (a hypothesis, see above), and
-the full chunked content.
+Keep the current reconstruction reproducible and document every hypothesis.
+
+### Stage 2. Public ground truth
+
+Collect repeated ChatGPT Search observations for a fixed prompt set and link them to source URLs.
+
+### Stage 3. Comparative analysis
+
+Compare renderer measurements between observed citation groups. Start with descriptive statistics and matched comparisons.
+
+### Stage 4. Controlled intervention
+
+Change document structure on pages under our control while preserving substantive information. Repeat the same prompt set over multiple runs.
+
+### Stage 5. Predictive model
+
+Only consider a predictive score after the observational and intervention stages produce stable evidence.
+
+## What this is not
+
+This repository does not claim to reproduce ChatGPT's proprietary retrieval pipeline.
+
+It does not claim that `html2text` is the parser used by ChatGPT.
+
+It does not claim that 170 words is a hard chunk boundary.
+
+It does not claim that the first three chunks are the complete model input.
+
+It does not claim that document position causes citation.
+
+Those are hypotheses to test.

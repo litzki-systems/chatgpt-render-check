@@ -55,8 +55,16 @@ jobs:
             --concurrency "${{ inputs.concurrency }}" \
             --timeout "${{ inputs.timeout }}"
 
+      - name: Generate renderer baseline
+        run: |
+          node bin/chatgpt-render-baseline.mjs \
+            --file experiments/results/tranco-74V6X-render.jsonl \
+            --out experiments/results/tranco-74V6X-baseline.md
+
       - name: Upload benchmark results
         uses: actions/upload-artifact@v4
         with:
           name: tranco-74V6X-render-results
-          path: experiments/results/tranco-74V6X-render.jsonl
+          path: |
+            experiments/results/tranco-74V6X-render.jsonl
+            experiments/results/tranco-74V6X-baseline.md

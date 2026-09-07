@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import fs from 'node:fs/promises';
+import path from 'node:path';
 
 function usage() {
   console.error('Usage: chatgpt-render-join --observations observations.jsonl --benchmark benchmark.jsonl --out joined.jsonl');
@@ -16,8 +17,8 @@ const benchmarkPath = arg('--benchmark');
 const outputPath = arg('--out');
 if (!observationsPath || !benchmarkPath || !outputPath) usage();
 
-const readJsonl = async path => {
-  const text = await fs.readFile(path, 'utf8');
+const readJsonl = async filePath => {
+  const text = await fs.readFile(filePath, 'utf8');
   return text.split(/\r?\n/).map(x => x.trim()).filter(Boolean).map(JSON.parse);
 };
 
@@ -30,8 +31,19 @@ for (const row of benchmark) {
   if (row.domain) byUrl.set(`https://${row.domain}/`, row);
 }
 
+const normalize = url => {
+  try {
+    const parsed = new URL(url);
+    parsed.hash = '';
+    return parsed.toString().replace(/\/$/, '');
+  } catch {
+    return url.replace(/\/$/, '');
+  }
+};
+
+const normalized = new Map([...byUrl.entries()].map(([url, row]) => [normalize(url), row]));
 const joined = observations.map(obs => {
-  const measurement = byUrl.get(obs.url) ?? byUrl.get(obs.url.replace(/\/$/, '/') );
+  const measurement = normalized.get(normalize(obs.url));
   return {
     ...obs,
     renderer_measurement: measurement?.measurements ?? null,
@@ -41,7 +53,7 @@ const joined = observations.map(obs => {
   };
 });
 
-await fs.mkdir(new URL('.', `file://${process.cwd()}/`), { recursive: true }).catch(() => {});
+await fs.mkdir(path.dirname(outputPath), { recursive: true });
 await fs.writeFile(outputPath, joined.map(x => JSON.stringify(x)).join('\n') + '\n', 'utf8');
 console.log(`joined=${joined.length}`);
 console.log(`renderer_matched=${joined.filter(x => x.renderer_measurement).length}`);

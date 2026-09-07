@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import fs from 'node:fs/promises';
+import path from 'node:path';
 import { fetchChatgptPreview } from '../lib/render.mjs';
 import { measureChunks } from '../lib/measure.mjs';
 
@@ -95,6 +96,7 @@ const header = {
 const serialized = JSON.stringify(header) + '\n' + results.map(row => JSON.stringify(row)).join('\n') + '\n';
 
 if (outputPath) {
+  await fs.mkdir(path.dirname(outputPath), { recursive: true });
   await fs.writeFile(outputPath, serialized, 'utf8');
   console.error(`written: ${outputPath}`);
 } else {

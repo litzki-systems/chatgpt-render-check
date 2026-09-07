@@ -12,11 +12,13 @@ for (let i = 2; i < process.argv.length; i += 1) {
 
 const promptsFile = path.resolve(args.get('prompts') ?? 'experiments/public-chatgpt-baseline/prompts.jsonl');
 const outputFile = path.resolve(args.get('out') ?? 'experiments/public-chatgpt-baseline/raw-observations.jsonl');
+const screenshotDir = path.resolve(args.get('screenshots') ?? 'playwright/observation-screenshots');
 const runs = Number(args.get('runs') ?? 3);
 const start = Number(args.get('start') ?? 1);
 const limit = Number(args.get('limit') ?? 50);
 const delayMs = Number(args.get('delay-ms') ?? 5000);
 const timeoutMs = Number(args.get('timeout-ms') ?? 90000);
+const responseWaitMs = Number(args.get('response-wait-ms') ?? 30000);
 const profileDir = path.resolve(args.get('profile') ?? 'playwright/chrome-profile');
 
 if (!Number.isInteger(runs) || runs < 1) throw new Error('--runs must be a positive integer');
@@ -66,6 +68,23 @@ async function collectSources(page) {
   return unique;
 }
 
+async function waitForStableResponse(page) {
+  const started = Date.now();
+  let previous = '';
+  let stableSince = 0;
+  while (Date.now() - started < responseWaitMs) {
+    const current = await textOf(page.locator('body'));
+    if (current && current === previous) {
+      if (!stableSince) stableSince = Date.now();
+      if (Date.now() - stableSince >= 2000) return;
+    } else {
+      stableSince = 0;
+      previous = current;
+    }
+    await sleep(500);
+  }
+}
+
 async function runObservation(page, prompt, run) {
   const observedAt = new Date().toISOString();
   await page.goto('https://chatgpt.com/', { waitUntil: 'domcontentloaded', timeout: timeoutMs });
@@ -75,7 +94,7 @@ async function runObservation(page, prompt, run) {
   await composer.waitFor({ state: 'visible', timeout: timeoutMs });
   await composer.fill(prompt.prompt);
   await composer.press('Enter');
-  await page.waitForTimeout(7000);
+  await waitForStableResponse(page);
 
   let sourcesOpened = false;
   try {
@@ -88,6 +107,8 @@ async function runObservation(page, prompt, run) {
   } catch {}
 
   const sources = await collectSources(page);
+  const screenshotPath = path.join(screenshotDir, `${prompt.id}-run${String(run).padStart(3, '0')}.png`);
+  await page.screenshot({ path: screenshotPath, fullPage: true });
   return {
     id: `${prompt.id}-run${String(run).padStart(3, '0')}`,
     prompt_id: prompt.id,
@@ -100,6 +121,7 @@ async function runObservation(page, prompt, run) {
     search_activated: searchActivated,
     sources_panel_opened: sourcesOpened,
     response_url: page.url(),
+    screenshot_path: screenshotPath,
     source_count: sources.length,
     sources: sources.map((source, index) => ({
       url: source.href,
@@ -112,6 +134,7 @@ async function runObservation(page, prompt, run) {
 }
 
 await fs.mkdir(path.dirname(outputFile), { recursive: true });
+await fs.mkdir(screenshotDir, { recursive: true });
 const handle = await fs.open(outputFile, 'a');
 const context = await chromium.launchPersistentContext(profileDir, {
   channel: 'chrome',
@@ -129,6 +152,7 @@ try {
         const observation = await runObservation(page, prompt, run);
         await handle.write(`${JSON.stringify(observation)}\n`);
         console.log(`  captured ${observation.source_count} external URLs`);
+        console.log(`  screenshot: ${observation.screenshot_path}`);
       } catch (error) {
         await handle.write(`${JSON.stringify({
           id,

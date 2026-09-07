@@ -87,6 +87,7 @@ async function runObservation(page, prompt, run) {
     }
   } catch {}
 
+  const sources = await collectSources(page);
   return {
     id: `${prompt.id}-run${String(run).padStart(3, '0')}`,
     prompt_id: prompt.id,
@@ -99,14 +100,20 @@ async function runObservation(page, prompt, run) {
     search_activated: searchActivated,
     sources_panel_opened: sourcesOpened,
     response_url: page.url(),
-    sources: await collectSources(page),
+    source_count: sources.length,
+    sources: sources.map((source, index) => ({
+      url: source.href,
+      title: source.text || source.aria || null,
+      source_position: index + 1,
+      citation_visible: true,
+    })),
     response_text: (await textOf(page.locator('body'))).slice(-50000),
   };
 }
 
 await fs.mkdir(path.dirname(outputFile), { recursive: true });
 const handle = await fs.open(outputFile, 'a');
-const browser = await chromium.launch({ headless: false });
+const browser = await chromium.launch({ channel: 'chrome', headless: false });
 const context = await browser.newContext({ storageState: authFile });
 const page = await context.newPage();
 page.setDefaultTimeout(timeoutMs);
@@ -119,7 +126,7 @@ try {
       try {
         const observation = await runObservation(page, prompt, run);
         await handle.write(`${JSON.stringify(observation)}\n`);
-        console.log(`  captured ${observation.sources.length} external URLs`);
+        console.log(`  captured ${observation.source_count} external URLs`);
       } catch (error) {
         await handle.write(`${JSON.stringify({
           id,

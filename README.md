@@ -63,6 +63,20 @@ No citation probability is produced.
 
 No claim is made that the leading chunks are the only content available to a model.
 
+## Benchmark corpus
+
+The repository includes a fixed benchmark extracted from the **Tranco list 74V6X**, generated on **06 September 2026**. The Tranco snapshot aggregates the Crux, Farsight, Majestic, Radar, and Umbrella lists over 08 August 2026 to 06 September 2026 and combines them using the Dowdall rule. Only pay-level domains were retained by Tranco. The benchmark file contains the first 1,000 domains of that 1,000,000-domain snapshot.
+
+The benchmark is an independent reference population for renderer measurements. Tranco rank is not treated as an AI visibility, retrieval, citation, or quality score.
+
+Benchmark file:
+
+`experiments/tranco-74V6X-top1000.csv`
+
+Source: [Tranco List 74V6X](https://tranco-list.eu/list/74V6X)
+
+Reference: Victor Le Pochat, Tom Van Goethem, Samaneh Tajalizadehkhoob, Maciej Korczyński, and Wouter Joosen. 2019. "Tranco: A Research-Oriented Top Sites Ranking Hardened Against Manipulation," Proceedings of the 26th Annual Network and Distributed System Security Symposium (NDSS 2019). https://doi.org/10.14722/ndss.2019.23386
+
 ## Public observation dataset
 
 The repository supports a JSONL based observation workflow. A researcher records what is publicly visible in ChatGPT Search and keeps that observation separate from renderer output.

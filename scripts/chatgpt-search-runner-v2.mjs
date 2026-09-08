@@ -76,7 +76,12 @@ function normalizeSourceUrl(value) {
   if (!value) return null;
   const markdown = value.match(/^\[.*?\]\((https?:\/\/[^)]+)\)$/i);
   const candidate = markdown ? markdown[1] : value;
-  return /^https?:\/\//i.test(candidate) ? candidate : null;
+  try {
+    const parsed = new URL(candidate);
+    if (!/^https?:$/i.test(parsed.protocol)) return null;
+    parsed.hash = '';
+    return parsed.toString();
+  } catch { return null; }
 }
 
 function cleanSourceTitle(value) {
@@ -84,6 +89,17 @@ function cleanSourceTitle(value) {
     .replace(/^[A-Z]{1,3}(?=[A-Z][a-z])/, '')
     .replace(/\s+/g, ' ')
     .trim() || null;
+}
+
+function externalUrlSet(links) {
+  const set = new Set();
+  for (const item of links) {
+    const url = normalizeSourceUrl(item.href);
+    if (!url) continue;
+    if (/^(https?:\/\/)?(chatgpt\.com|(?:[^./]+\.)*openai\.com|(?:[^./]+\.)*chatgpt\.com)(\/|$)/i.test(url)) continue;
+    set.add(url);
+  }
+  return set;
 }
 
 async function collectSources(page, sourcesPanelOpened) {
@@ -100,6 +116,13 @@ async function collectSources(page, sourcesPanelOpened) {
     }
     return unique;
   } catch { return []; }
+}
+
+async function collectInlineCitationUrls(page) {
+  try {
+    const links = await page.locator('a[href]').evaluateAll((anchors) => anchors.map((a) => ({ href: a.href, text: (a.textContent || '').trim(), aria: a.getAttribute('aria-label') || '' })));
+    return externalUrlSet(links);
+  } catch { return new Set(); }
 }
 
 function git(args) { return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); }
@@ -138,12 +161,28 @@ async function runObservation(prompt, run, ids, worker) {
       if (await b.isVisible({ timeout: 800 })) { await b.click(); sourcesOpened = true; await page.waitForTimeout(400); }
     } catch {}
     const sources = await collectSources(page, sourcesOpened);
+    const inlineCitationUrls = await collectInlineCitationUrls(page);
     let screenshotPath = null;
     if (screenshot) { screenshotPath = path.join(screenshotDir, `${id}.png`); await page.screenshot({ path: screenshotPath, fullPage: true }); }
-    const record = { id, prompt_id: prompt.id, category: prompt.category, prompt: prompt.prompt, observation_run: String(run), observed_at: new Date().toISOString(), product: 'chatgpt-web', mode: 'search', search_activated: true, sources_panel_opened: sourcesOpened, response_url: page.url(), screenshot_path: screenshotPath ? path.relative(process.cwd(), screenshotPath) : null, source_count: sources.length, sources: sources.map((s, n) => ({ url: s.href, title: s.text || s.aria || null, source_position: n + 1, citation_visible: true })), response_text: await textOf(page.locator('body')) };
-    worker.records.push(record);
-    ids.add(id);
-    console.log(`  captured ${record.source_count} external URLs`);
+    const record = {
+      id, prompt_id: prompt.id, category: prompt.category, prompt: prompt.prompt,
+      observation_run: String(run), observed_at: new Date().toISOString(), product: 'chatgpt-web', mode: 'search',
+      search_activated: true, sources_panel_opened: sourcesOpened, response_url: page.url(),
+      screenshot_path: screenshotPath ? path.relative(process.cwd(), screenshotPath) : null,
+      source_count: sources.length,
+      sources: sources.map((s, n) => ({
+        url: s.href,
+        title: s.text || s.aria || null,
+        source_position: n + 1,
+        citation_visible: inlineCitationUrls.has(s.href),
+        candidate_basis: inlineCitationUrls.has(s.href) ? null : 'shown in Sources panel, not matched to an inline source link',
+      })),
+      inline_citation_urls: [...inlineCitationUrls],
+      response_text: await textOf(page.locator('body')),
+    };
+    worker.records.push(record); ids.add(id);
+    const citedCount = record.sources.filter((s) => s.citation_visible).length;
+    console.log(`  captured ${record.source_count} sources (${citedCount} matched inline)`);
   } catch (error) {
     const record = { id, prompt_id: prompt.id, category: prompt.category, prompt: prompt.prompt, observation_run: String(run), observed_at: new Date().toISOString(), product: 'chatgpt-web', mode: 'search', automation_error: true, error: error.message || String(error), sources: [] };
     worker.records.push(record); ids.add(id); console.error(`  ERROR: ${record.error}`);

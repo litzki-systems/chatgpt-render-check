@@ -1,76 +1,54 @@
 # Observation Study
 
-## Current state
+## Purpose
 
-The renderer baseline is complete for the Tranco 74V6X top 1,000 sample. The next evidence layer is direct observation of public ChatGPT Search responses.
+The public study measures a visible ChatGPT Search outcome and connects it to deterministic renderer measurements. The primary unit is a source URL observed within one response.
 
-The study deliberately separates three layers:
+## Primary design
 
-```text
-ChatGPT Search observation
-        ↓
-visible source / citation outcome
-        ↓
-exact URL
-        ↓
-renderer measurement
-        ↓
-comparative analysis
-```
+Use a within response contrast. Every cited and uncited comparison URL must come from the same Sources panel in the same response.
 
-OpenAI states that ChatGPT Search may rewrite a user prompt into one or more targeted queries, retrieve web results, and expose citations or a Sources panel. OpenAI also states that search results and citations can be incomplete, outdated, or incorrect. The study therefore treats a citation as an observed product outcome, not as proof of an internal ranking or retrieval decision.
+The study corpus is 30 neutral AI retrieval and search prompts: 10 informational, 10 commercial comparison and 10 problem oriented. Self referential SOVP, CERTavia and Litzki Systems prompts are excluded and belong to a separate brand visibility study.
 
-## Initial sample
+Tranco is a separate renderer background benchmark. It is not a citation control and is never joined to deep cited URLs as a proxy measurement.
 
-* 50 prompts
-* 3 repetitions per prompt
-* 150 minimum response observations
-* exact URL preservation
-* timestamped records
-* source position where available
+## Citation observation
 
-The prompt corpus is stored in `experiments/public-chatgpt-baseline/prompts.jsonl`.
+The runner explicitly activates Search, waits for the response to stabilize, captures answer side external links, then opens the Sources panel and captures panel URLs. A source receives `cited:true` only when its exact URL was captured as an answer side external link before panel opening.
 
-## Primary dependent variable
+A source shown in the panel without that exact evidence receives `cited:false` and an explicit `candidate_basis`. Sources absent from the panel receive no negative label.
 
-`cited: true` means that the exact URL was visibly presented as a citation or source for the observed response.
-
-A missing URL is not automatically a negative observation. Negative comparison requires an independently established candidate URL.
-
-## Renderer variables
-
-The first analysis uses only measurements defined before citation observations are interpreted:
-
-1. content displacement words
-2. content displacement ratio
-3. first relevant chunk
-4. visible coverage of the first three chunks
-5. total rendered words
-
-The analysis starts with distributions and medians. Predictive modelling comes later, if the observation sample supports it.
-
-## Controls
-
-The first comparison should use pages serving similar purposes where possible. Domain, page type, language, and query intent are potential confounders.
-
-Tranco rank remains a sampling frame variable. It is not interpreted as a quality or AI visibility score.
-
-## Leakage control
-
-Renderer configuration is frozen for the initial observation set. Any change to parser, structural cleanup, chunking, anchor definitions, or measurement logic creates a new renderer measurement version and requires re-rendering the derived dataset.
+This is a conservative observable definition. It does not claim to reproduce hidden retrieval, ranking or citation logic.
 
 ## Repetition
 
-Repeated observations remain separate. Stability across repetitions is itself a result. A source that appears once and disappears twice must not be treated as equivalent to a source appearing three times.
+Run each prompt at least three times. Keep every run separate and prefer separate days for independent repetitions.
 
-## Next analysis gate
+## Data gate
 
-Do not claim an association until:
+The final comparison requires at least 150 response observations, 100 cited URL rows and 100 uncited URL rows with candidate basis. Both cohorts must span at least 25 distinct prompts. Renderer measurements must exist for the comparison rows and the renderer configuration must remain frozen.
 
-* at least 150 response observations exist,
-* exact source URLs are preserved,
-* repeated runs are represented separately,
-* renderer measurements exist for the relevant URLs,
-* citation and renderer data can be joined without changing the raw observations.
+If the public UI cannot supply the uncited cohort, stop the comparison and report the limitation. Do not substitute Tranco or absent URLs.
 
-After that gate, compare cited and candidate-control distributions and inspect effect sizes before any predictive model.
+## Renderer variables
+
+The preregistered primary metrics are content displacement words, content displacement ratio, first relevant chunk, visible coverage of the first three chunks and total rendered words.
+
+The renderer remains a simulation of an observed rendering hypothesis. Its output is not a ChatGPT visibility score.
+
+## Statistical analysis
+
+Use Mann Whitney U for the initial row level comparison. Report rank biserial effect size and confidence intervals. Apply Benjamini Hochberg correction across the five primary metrics.
+
+Because sources within one response share retrieval context, report response and prompt structure and treat the row level test as descriptive unless a secondary clustered analysis is performed.
+
+## Evidence sequence
+
+1. Public observation
+2. Same response citation contrast
+3. Renderer measurement
+4. Descriptive and nonparametric comparison
+5. Replication in an independent prompt batch
+6. Controlled intervention on pages under our control
+
+Only intervention evidence supports a causal interpretation.

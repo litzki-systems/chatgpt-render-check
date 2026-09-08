@@ -2,82 +2,70 @@
 
 ## Goal
 
-Build an independent, reproducible dataset that links publicly observable ChatGPT citations with measured properties of the cited pages.
+Build an independent, reproducible dataset connecting publicly observable ChatGPT Search citation outcomes with deterministic measurements of the cited pages.
 
-## Phase 1. Prompt set
+## Prompt set
 
-Create a fixed set of 20 to 50 prompts across several information intents. Keep each prompt stable during a run.
+Use `experiments/public-chatgpt-baseline/prompts-study-v3.jsonl` as the fixed study corpus.
 
-Recommended groups:
+The corpus contains 30 neutral AI retrieval and search prompts:
 
-* commercial comparison
-* informational research
-* product selection
-* definition and explanation
-* current events where source freshness matters
+* 10 informational
+* 10 commercial comparison
+* 10 problem oriented
 
-Avoid prompts whose answer is inherently tied to a single named website.
+Exclude self referential SOVP, CERTavia and Litzki Systems prompts from this citation study. Keep brand visibility as a separate experiment.
 
-## Phase 2. Observation runs
+## Observation runs
 
 For every prompt:
 
-1. Run ChatGPT Search.
-2. Record the exact prompt.
-3. Record the observation timestamp.
-4. Record every visible source URL.
-5. Record source order when it is visible.
-6. Record model or engine information when available.
-7. Repeat the run on separate days.
+1. Start a fresh ChatGPT conversation.
+2. Explicitly activate Search.
+3. Record the exact prompt and timestamp.
+4. Capture answer side citation links before opening Sources.
+5. Open Sources and record every visible external URL.
+6. Match sources to exact answer side links captured before panel opening.
+7. Label unmatched panel sources as `cited:false` only with an explicit candidate basis.
+8. Repeat each prompt at least three times, preferably on separate days.
 
-The dataset should record what is visible to the researcher. It should not infer hidden retrieval events.
+The raw observation is the authoritative record. Normalization may canonicalize URLs for processing while preserving the observed value.
 
-## Phase 3. Page snapshots
+## Primary comparison
 
-For every observed source URL:
+The unit of comparison is a source URL within one response. Cited and uncited candidates therefore share the same prompt, response, time, product mode and retrieval context.
 
-1. Fetch the page.
-2. Store the URL and fetch timestamp.
-3. Run the current renderer.
-4. Run the measurement layer.
-5. Store the renderer configuration with the result.
+Never use a random Tranco URL as a negative citation example.
 
-Pages can change after the ChatGPT observation. Therefore the timestamp difference must remain visible in the dataset.
+## Renderer measurement
 
-## Phase 4. Comparison
+Measure the exact observed source URL through the frozen renderer pipeline after observation collection. Preserve the observation timestamp and renderer measurement timestamp. Do not tune the renderer after seeing citation outcomes.
 
-Compare pages that appear as visible sources against matched pages that do not appear as sources in the same topic and observation period.
+## Data gates
 
-Start with descriptive statistics. Do not build a score yet.
+Before final analysis require:
 
-Questions to test:
+* at least 150 response observations
+* at least 100 cited URL rows
+* at least 100 uncited URL rows with candidate basis
+* both cohorts across at least 25 prompts
+* at least three runs per prompt
+* renderer measurements for comparison rows
 
-* Does relevant content appear earlier on cited pages?
-* Is content displacement lower on cited pages?
-* Does the first three chunk coverage differ between groups?
-* Do cited pages contain fewer navigation heavy structures after cleanup?
-* Are the effects stable across page types?
+If the uncited cohort is too small, stop and document the limitation.
 
-## Phase 5. Intervention
+## Statistics
 
-Select a small number of pages under our control.
+Primary metrics are fixed in advance: content displacement words, content displacement ratio, first relevant chunk, visible coverage of the first three chunks and total rendered words.
 
-Create structurally different versions while preserving the substantive information. Examples include moving the value proposition, evidence, or product explanation earlier or later in the document.
+Use Mann Whitney U, rank biserial effect size and confidence intervals. Apply Benjamini Hochberg correction across the five primary metrics.
 
-Repeat the same prompt set over multiple runs.
+Because rows within a response are clustered, treat the row level test as descriptive and report response level clustering. A secondary clustered analysis may follow if the data supports it.
 
-A structural change that repeatedly changes observed citation behavior is much stronger evidence than a cross sectional correlation.
+## Tranco reference
 
-## Deliverables
+Use the Tranco benchmark only as an independent renderer background distribution and reproducibility reference. Do not use it as a citation control or as an AI visibility measure.
 
-The experiment should eventually produce:
+## Intervention
 
-1. `observations.jsonl` with raw public observations.
-2. `rendered.jsonl` with deterministic renderer measurements.
-3. A statistical comparison report.
-4. A controlled intervention report.
-5. A list of findings classified as observation, correlation, or causal evidence.
-
-## Current stopping rule
-
-Do not add an AI visibility score until the observational dataset shows a stable relationship worth testing. Do not claim causality until an intervention has been repeated.
+Only after an association replicates across at least two independent prompt batches, test controlled structural changes on pages under our control. Preserve substantive information while changing document ordering or structural chrome.

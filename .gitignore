@@ -7,3 +7,5 @@ playwright/.auth/
 playwright/.cache/
 playwright/chrome-profile/
 playwright/observation-screenshots/
+.auth/
+captures/

@@ -81,3 +81,52 @@ The best-scoring combination is printed first, the full table of all ten
 combinations below it. A single run is a single data point — it says
 "this is how close the reconstruction came on this one sample", not "this
 is the fidelity of the renderer" in general.
+
+## Debug-header capture
+
+`bin/sse-capture.mjs` and `bin/sse-extract.mjs` produce the real
+ChatGPT-observed samples this rig compares against, instead of building
+them by hand. This is the source of any fidelity number quoted for this
+project: without it, "fidelity" would mean similarity to this project's
+own synthetic fixtures, which is not a claim about real ChatGPT output.
+
+**Source:** the technique — sending
+`x-web-mobile-stream-debug-recording: 1` on the
+`/backend-api/conversation` request — comes from a public LinkedIn
+comment by Gokhan Yanar, posted on Metehan Yeşilyurt's post of
+7 September 2026:
+<https://www.linkedin.com/feed/update/urn:li:ugcPost:7502755977935478784/?dashCommentUrn=urn%3Ali%3Afsd_comment%3A%287502863821783453697%2Curn%3Ali%3AugcPost%3A7502755977935478784%29>.
+It is documented here, not credited implicitly, because Yanar posted it
+publicly and the origin belongs with the method.
+
+**How it works:** `sse-capture.mjs` installs a `window.fetch` wrapper via
+`page.addInitScript()` (not `page.route()`, which breaks the live
+stream). The wrapper adds the debug header to conversation requests, then
+`tee()`s the response body — one branch goes back to the page unchanged,
+the other is read chunk-by-chunk and passed to Node through
+`exposeBinding()`, which writes it raw to `captures/<timestamp>.sse`. It
+also watches for a `data-web-mobile-stream-debug-upstream` DOM attribute,
+which the source report did not manage to trigger; this project only
+observes for it, it is not relied on.
+
+`sse-extract.mjs` turns a raw `.sse` file into the sample shape this
+rig's `--file` expects (see above). Field names in the debug stream are
+not assumed — deliberately: `--inspect` mode parses the raw file's JSON
+fragments and prints their structure so the field mapping is read off a
+real capture, not guessed. Only after that does `--out` build the sample
+JSON, using the mapping filled in from what `--inspect` showed.
+
+**Retention scope:** this repository is private. This section documents
+the method — with source and date — so that a quoted fidelity number
+stays checkable: without it, nobody, including a reviewer such as
+Metehan, could verify what the number is based on. That is a
+documentation decision, separate from publication. If this repository is
+ever made public, whether this section (and the header technique itself)
+still belongs in it is a decision to make at that point, not one this
+document makes in advance — the header may by then no longer work, and
+wider circulation is exactly what would shorten that window while the
+repo is private.
+
+**Restraint:** at most one prompt every few minutes, no unattended
+looping. `captures/` and `.auth/` are gitignored; nothing captured here
+is committed.

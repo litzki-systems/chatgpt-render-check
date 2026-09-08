@@ -2,92 +2,61 @@
 
 ## Purpose
 
-This repository started as a reproducible simulation of a retrieval rendering observation reported by Metehan Yesilyurt. The next phase treats the renderer as an experimental instrument.
-
-The instrument measures properties of the reconstructed text representation of a page. It does not claim access to ChatGPT internals.
-
-OpenAI publicly documents that ChatGPT Search can return citations and that source lists can be inspected. OpenAI also warns that search results and citations can be incomplete, outdated, or incorrect. The public experiment therefore treats citations as an observable outcome, not as a complete record of internal retrieval.
+This repository reconstructs an observed retrieval rendering path and treats the renderer as an experimental instrument. The instrument measures properties of a reconstructed text representation. It does not access ChatGPT internals.
 
 ## Research questions
 
-1. Which structural properties of a rendered page occur more often on pages that ChatGPT cites?
-2. Which properties distinguish cited pages from pages that are visible in the same search context but are not cited?
-3. Does moving relevant content within an otherwise equivalent page change the observed citation outcome?
-4. How stable are these measurements across prompts, dates, engines, and page types?
+1. Which structural properties occur more often on pages ChatGPT visibly cites?
+2. Which properties distinguish cited pages from pages shown in the same Sources panel without an observed inline citation?
+3. Does a controlled structural change alter the observed citation outcome?
+4. How stable are measurements across prompts, dates and page types?
 
 ## Evidence levels
 
 ### Level 0. Renderer observation
 
-HTML is fetched and transformed using the current renderer hypothesis:
-
 HTML → structural cleanup → html2text → paragraph based chunks
 
-The current parser and chunk assumptions come from the Peec AI control observation. They remain hypotheses.
+The parser and chunk assumptions remain hypotheses derived from the observed control behavior.
 
 ### Level 1. Public citation observation
 
-For a controlled prompt set, record the URLs shown as ChatGPT sources. Each observation should include the prompt, date, URL, engine or model when known, and citation status.
+Record visible ChatGPT Search sources and positive citation evidence from the answer side. A citation is a public product outcome. It does not expose the internal retrieval or ranking pipeline.
 
-A citation is an observable output. It does not prove that the URL was the only source used internally.
+### Level 2. Within response comparison
 
-### Level 2. Comparative analysis
+Compare URLs from the same Sources panel. Cited rows require exact answer side evidence captured before panel opening. Uncited rows require explicit panel presence plus `candidate_basis`. Random absent URLs are excluded.
 
-Run the renderer against observed source URLs and compare measurements between cited and non cited observations.
+### Level 3. Renderer comparison
 
-Useful variables include:
+Run the frozen renderer against the exact observed URLs and compare the preregistered renderer metrics. Keep renderer processing independent of citation labels.
 
-* first relevant chunk
-* content displacement in words
-* content displacement ratio
-* anchor coverage in the leading chunks
-* total rendered words
-* total chunk count
-* semantic anchor positions
+### Level 4. Replication
 
-### Level 3. Intervention
+Repeat the observational comparison with an independent prompt batch. A stable effect across batches is required before intervention.
 
-For pages under our control, create structurally different versions with equivalent information. Change the order or placement of relevant content while keeping the substantive information as stable as practical.
+### Level 5. Intervention
 
-Repeat the same prompt set before and after the change. Treat changes in citation behavior as experimental observations. A single before and after observation is insufficient for causal claims.
+For pages under our control, preserve substantive information and change document ordering or structural chrome. Repeat the same observation protocol. Repeated intervention evidence is required for causal interpretation.
 
 ## Controls
 
-Use matched page groups where possible. Examples:
+The primary control is within response. Tranco remains a separate background renderer benchmark. It is never used as a citation negative control, deep URL proxy or visibility score.
 
-* same domain, different page types
-* same topic, different domains
-* same page before and after a structural change
-* pages with similar content volume and different navigation density
+## Statistical plan
 
-Keep prompt wording, observation window, locale, and other available search settings stable within a comparison.
+Primary metrics are fixed before outcome inspection: content displacement words, content displacement ratio, first relevant chunk, visible coverage of the first three chunks and total rendered words.
 
-## What the tool must not claim
+Use Mann Whitney U for the initial descriptive two cohort comparison. Report rank biserial effect size and bootstrap confidence intervals. Apply Benjamini Hochberg correction across the five primary metrics.
 
-The following conclusions require evidence beyond renderer measurements:
+Rows from one response share retrieval context. Report prompt and response clustering and treat row level results as descriptive unless a clustered secondary analysis is performed.
 
-* that a specific chunk is actually the only content seen by ChatGPT
-* that chunk 1 is always weighted more strongly than later chunks
-* that a renderer metric causes citation
-* that a measured value predicts AI visibility
-* that the current simulation reproduces ChatGPT's internal pipeline
+## Data gates
 
-The repository must keep simulation output, public observations, correlations, and causal claims clearly separated.
+The final observational comparison requires at least 150 response observations, 100 cited URL rows and 100 uncited URL rows with candidate basis, with both cohorts represented across at least 25 prompts and at least three runs per prompt. Renderer measurements must exist for the comparison rows.
 
-## Why public data is sufficient for the first experiment
+If the public interface does not provide enough uncited candidates, stop the comparison and document the limitation.
 
-Peec access is useful but not required for the first research stage. ChatGPT Search exposes citations publicly, and OpenAI documents how users can inspect them. This makes it possible to construct a small independent ground truth dataset from controlled prompts.
+## Prohibited claims
 
-Peec data would add richer information, especially the distinction between retrieved sources and visible citations. Peec currently describes those as separate concepts. The public experiment deliberately does not assume access to that private dataset.
-
-## Recommended experiment sequence
-
-1. Collect a fixed prompt set and repeated ChatGPT citation observations.
-2. Snapshot every observed source URL.
-3. Run `chatgpt-render-check` and `chatgpt-render-measure` on those sources.
-4. Store the observation metadata separately from renderer output.
-5. Compare cited and non cited pages without assigning a visibility score.
-6. Identify robust structural patterns.
-7. Run controlled page interventions only for patterns that survive the observational stage.
-
-The first meaningful milestone is a reproducible difference between observed citation groups. The second is a repeatable intervention effect. Only after those milestones should predictive scoring be considered.
+Do not claim that the renderer reproduces ChatGPT's internal pipeline, that a specific chunk is the only content ChatGPT saw, that a renderer metric causes citation, or that a renderer metric predicts AI visibility.

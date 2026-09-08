@@ -1,74 +1,59 @@
 # Public ChatGPT citation baseline
 
-This experiment creates a small, reproducible prompt corpus for observing publicly visible ChatGPT Search sources.
+This experiment creates a reproducible dataset of publicly observable ChatGPT Search source and citation outcomes.
 
 ## Research question
 
-Do pages that ChatGPT visibly cites show different structural characteristics in our renderer simulation than comparable pages that appear in the search result set but are not cited?
+Do pages that ChatGPT visibly cites show different structural characteristics in the renderer simulation than pages shown in the same Sources panel without an observed inline citation?
 
-## Important boundary
+## Study corpus
 
-The prompt corpus is experimental input. A prompt alone does not produce ground truth. Each observation must record the exact date, model or product mode when known, prompt, visible source URLs, citation state, and the observation context.
+`prompts-study-v3.jsonl` is the fixed citation-study corpus. It contains 30 neutral AI retrieval and search prompts: 10 informational, 10 commercial comparison and 10 problem oriented.
 
-The renderer output remains a simulation. A correlation between renderer measurements and citation outcomes does not prove that the renderer represents ChatGPT's internal retrieval pipeline. Causal claims require controlled intervention.
+Self referential SOVP, CERTavia and Litzki Systems prompts are excluded. Brand visibility is a separate study.
 
 ## Observation protocol
 
-For each prompt:
+For each prompt and repetition:
 
-1. Run the prompt in a fresh ChatGPT conversation with web search enabled.
-2. Record the exact prompt and observation timestamp.
-3. Record every visible source URL available in the response's Sources or citation UI.
-4. Record the cited or visibly referenced URLs separately from other search results.
-5. Record the product mode or model when the interface exposes it.
-6. Preserve the source URL exactly as displayed before normalization.
-7. Feed observed URLs into `chatgpt-render-check`.
-8. Store the renderer measurements beside the observation.
+1. Start a fresh ChatGPT conversation.
+2. Explicitly activate Search.
+3. Submit the fixed prompt.
+4. Wait for response stabilization.
+5. Capture answer side external links before opening Sources.
+6. Open Sources and capture every visible external URL from the Sources dialog.
+7. Mark a URL `cited:true` only when its exact URL was already captured on the answer side.
+8. Mark a Sources URL without that evidence `cited:false` with `candidate_basis`.
+9. Preserve the raw observation unchanged.
 
-Repeat each prompt on at least three separate runs before drawing a prompt-level conclusion. Keep runs separated in time so that transient result changes become visible.
+A URL absent from Sources receives no negative label.
 
-## Suggested observation record
+## Primary comparison
 
-```json
-{
-  "prompt_id": "p001",
-  "prompt": "What is the difference between retrieval augmented generation and fine tuning?",
-  "observed_at": "2026-09-07T00:00:00Z",
-  "product": "ChatGPT",
-  "mode": "search",
-  "run": 1,
-  "sources": [
-    {
-      "url": "https://example.com/page",
-      "cited": true,
-      "position": 1
-    }
-  ]
-}
-```
+Cited and uncited candidates are compared only within the same response. This controls the prompt and observed retrieval context more tightly than an external popularity sample.
 
-## Analysis stages
+Tranco is a separate renderer background benchmark. It is never a citation control and never a proxy for a deep cited URL.
 
-### Stage A: citation association
+## Renderer layer
 
-Compare renderer measurements for visibly cited URLs against observed source URLs that were present but not cited, where such a control set is available.
+Observed URLs are measured after collection through the frozen renderer simulation. The exact observed URL and timestamps remain part of the provenance.
 
-### Stage B: structural displacement
+Primary renderer metrics are:
 
-Test whether cited pages place relevant semantic anchors earlier in the simulated representation.
+1. content displacement words
+2. content displacement ratio
+3. first relevant chunk
+4. visible coverage of the first three chunks
+5. total rendered words
 
-### Stage C: repeated observations
+## Statistical gate
 
-Measure whether the same page remains cited across repeated runs and whether renderer measurements remain stable.
+Do not perform the final comparison until at least 150 response observations, 100 cited URL rows and 100 uncited URL rows with candidate basis exist across at least 25 prompts, with at least three runs per prompt.
 
-### Stage D: intervention
+Use Mann Whitney U, rank biserial effect size and bootstrap confidence intervals. Apply Benjamini Hochberg correction across the five preregistered metrics. Report response and prompt clustering.
 
-Change the structure of a controlled page while preserving its substantive content. Repeat the same prompt set and compare citation outcomes before and after the change.
+If the public UI cannot produce enough uncited candidates, stop the comparison and document the limitation.
 
-## External research context
+## Interpretation boundary
 
-Several public 2026 studies already separate retrieval from citation and report that most retrieved pages are not ultimately cited. These studies provide hypotheses and methodological context. They do not provide the raw observations used by this repository.
-
-A recent public study reports 15,000 prompts, 43,233 fan-out queries and 548,534 retrieved pages, with cited and seen-but-not-cited URLs captured separately. Its authors explicitly distinguish retrieval from citation and state that causal claims require intervention. See the research source cited in the project notes.
-
-OpenAI's current documentation confirms that ChatGPT Search may rewrite a user prompt into one or more targeted searches and that responses can include citations and a Sources view. Search results can change and may be incomplete or incorrect.
+The renderer is a simulation of an observed rendering hypothesis. Public citation outcomes do not expose internal retrieval or ranking. Association does not establish causality. Causal claims require repeated controlled intervention.

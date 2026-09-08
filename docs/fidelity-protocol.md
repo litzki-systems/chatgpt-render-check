@@ -23,8 +23,11 @@ does **not**:
 For the narrower "does our chatgpt mode hit the eight infographic markers
 on a synthetic fixture" check, use
 `bin/chatgpt-render-fingerprint-conformance.mjs` instead (see README). That
-is a conformance check against a claimed feature list, not a fidelity
-measurement against real ChatGPT output.
+tool compares output against **our own transcription** of the claimed
+feature list — not against a real ChatGPT rendering. Its 8/8 for `mode:
+'chatgpt'` and 4/8 for `mode: 'stock'` says the modes differ exactly where
+they were designed to (italic, image, link, form input/button); it says
+nothing about whether either mode matches real ChatGPT output.
 
 ## Building a sample
 

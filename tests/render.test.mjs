@@ -36,9 +36,18 @@ assert.match(chatgptMd, /\[Input: fixture input placeholder\]/, 'chatgpt mode mu
 assert.match(chatgptMd, /\[Button: Fixture Button\]/, 'chatgpt mode must placeholder buttons');
 assert.doesNotMatch(chatgptMd, /https:\/\/example\.com\/fixture-page/, 'chatgpt mode must drop link URLs');
 
+// Stock mode must NOT produce the fingerprint markers — it is the
+// "unmodified html2text" baseline the chatgpt mode is compared against.
+// bin/chatgpt-render-fingerprint-conformance.mjs checks these same four
+// markers with the same single (non-mode-conditional) pattern per feature;
+// asserting the negative here on both sides keeps that scoring honest.
 const stockMd = await renderAsMarkdown(fixtureHtml, { mode: 'stock' });
 assert.match(stockMd, /_fixture italic text_/, 'stock mode keeps underscore emphasis (default html2text)');
+assert.doesNotMatch(stockMd, /\*fixture italic text\*/, 'stock mode must not use asterisk emphasis');
+assert.doesNotMatch(stockMd, /Image: fixture image alt text/, 'stock mode must not collapse images to Image: <alt>');
+assert.doesNotMatch(stockMd, /【\d+†fixture link text】/, 'stock mode must not collapse links to 【n†text】');
 assert.doesNotMatch(stockMd, /\[Input:/, 'stock mode does not add input placeholders');
+assert.doesNotMatch(stockMd, /\[Button:/, 'stock mode does not add button placeholders');
 
 // chunkMarkdown: legacy numeric call keeps old markdown-syntax word counting.
 const heavyMarkdown = '# Heading one two three\n\n' + '- item four five\n- item six seven'.repeat(1);

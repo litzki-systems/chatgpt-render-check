@@ -24,7 +24,12 @@ The original renderer was built from a **secondary source**: a Peec AI infograph
 
 No link to the primary post is recorded in this repository. Attribution above is stated as given; it has not been independently verified against a primary source, and no claim is made beyond "this is what the secondary source is reported to say."
 
-**Renderer fidelity (how closely the reconstruction matches real ChatGPT output) is open and unverified.** `bin/chatgpt-render-fingerprint-conformance.mjs` checks the eight-feature list above against a synthetic fixture; `bin/chatgpt-render-fidelity.mjs` (see `docs/fidelity-protocol.md`) is the test rig for comparing renderer output against a real stream sample. Neither establishes that the fingerprint markers actually match ChatGPT's real output — they only measure this project's own reconstruction against itself and against the secondary source's claims.
+**Renderer fidelity (how closely the reconstruction matches real ChatGPT output) is open and unverified.** Two different, non-interchangeable tools exist:
+
+* `bin/chatgpt-render-fingerprint-conformance.mjs` checks whether `mode: 'chatgpt'` output matches **our own transcription** of the eight-feature list above, on a synthetic fixture. It reports `chatgpt` mode at 8/8 and `stock` mode at 4/8 — stock genuinely fails italic, image, link, and form-input/button, which is exactly the gap `mode: 'chatgpt'` was built to close. **This is a self-consistency check against our transcription of the secondary source's claims, not a comparison against real ChatGPT output** — no actual ChatGPT rendering is involved in this tool.
+* `bin/chatgpt-render-fidelity.mjs` (see `docs/fidelity-protocol.md`) is the tool that compares reconstructed output against a **real observed ChatGPT sample**, when one is supplied. Only this second tool speaks to actual fidelity; its bundled fixtures are synthetic and exist solely to keep the rig itself exercised, not as fidelity evidence.
+
+Do not read the 8/8 conformance score as a fidelity number.
 
 ## Why this matters
 

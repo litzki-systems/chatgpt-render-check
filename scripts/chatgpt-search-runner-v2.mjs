@@ -87,23 +87,19 @@ function cleanSourceTitle(value) {
 }
 
 async function collectSources(page, sourcesPanelOpened) {
-  const containers = [];
-  if (sourcesPanelOpened) containers.push(page.getByRole('dialog').last());
-  containers.push(page.locator('[data-testid*="source" i]').last());
-  for (const container of containers) {
-    try {
-      if (!(await container.isVisible({ timeout: 400 }))) continue;
-      const links = await container.locator('a[href]').evaluateAll((anchors) => anchors.map((a) => ({ href: a.href, text: (a.textContent || '').trim(), aria: a.getAttribute('aria-label') || '' })));
-      const seen = new Set(); const unique = [];
-      for (const item of links) {
-        const href = normalizeSourceUrl(item.href);
-        if (!href || /^(https?:\/\/)?(chatgpt\.com|openai\.com)(\/|$)/i.test(href) || seen.has(href)) continue;
-        seen.add(href); unique.push({ href, text: cleanSourceTitle(item.text), aria: cleanSourceTitle(item.aria) });
-      }
-      if (unique.length) return unique;
-    } catch {}
-  }
-  return [];
+  if (!sourcesPanelOpened) return [];
+  const dialog = page.getByRole('dialog').last();
+  try {
+    if (!(await dialog.isVisible({ timeout: 1000 }))) return [];
+    const links = await dialog.locator('a[href]').evaluateAll((anchors) => anchors.map((a) => ({ href: a.href, text: (a.textContent || '').trim(), aria: a.getAttribute('aria-label') || '' })));
+    const seen = new Set(); const unique = [];
+    for (const item of links) {
+      const href = normalizeSourceUrl(item.href);
+      if (!href || /^(https?:\/\/)?(chatgpt\.com|(?:[^./]+\.)*openai\.com|(?:[^./]+\.)*chatgpt\.com)(\/|$)/i.test(href) || seen.has(href)) continue;
+      seen.add(href); unique.push({ href, text: cleanSourceTitle(item.text), aria: cleanSourceTitle(item.aria) });
+    }
+    return unique;
+  } catch { return []; }
 }
 
 function git(args) { return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); }

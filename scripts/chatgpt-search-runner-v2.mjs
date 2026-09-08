@@ -11,7 +11,7 @@ for (let i = 2; i < process.argv.length; i += 1) {
   args.set(key, value ?? process.argv[++i]);
 }
 
-const promptsFile = path.resolve(args.get('prompts') ?? 'experiments/public-chatgpt-baseline/prompts.jsonl');
+const promptsFile = path.resolve(args.get('prompts') ?? 'experiments/public-chatgpt-baseline/prompts-study-v3.jsonl');
 const outputFile = path.resolve(args.get('out') ?? 'experiments/public-chatgpt-baseline/raw-observations.jsonl');
 const screenshotDir = path.resolve(args.get('screenshots') ?? 'playwright/observation-screenshots');
 const runs = Number(args.get('runs') ?? 3);
@@ -85,10 +85,7 @@ async function collectSources(page, sourcesPanelOpened) {
     return unique;
   } catch { return []; }
 }
-
-function sourceMatchesInline(source, inlineLinks) {
-  return inlineLinks.some((item) => item.href === source.href) ? { cited: true, evidence: 'exact inline href match' } : { cited: false, evidence: null };
-}
+function sourceMatchesInline(source, inlineLinks) { return inlineLinks.some((item) => item.href === source.href) ? { cited: true, evidence: 'exact inline href match' } : { cited: false, evidence: null }; }
 function git(args) { return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); }
 function sync(label) { if (!gitSync) return; const rel = path.relative(process.cwd(), outputFile); git(['add', '--', rel]); try { git(['diff', '--cached', '--quiet', '--', rel]); return; } catch {} git(['commit', '-m', `Record ChatGPT Search observations: ${label}`]); git(['push', 'origin', 'HEAD']); }
 async function existingIds() { const ids = new Set(); try { for (const line of (await fs.readFile(outputFile, 'utf8')).split(/\r?\n/).filter(Boolean)) { try { const r = JSON.parse(line); if (r.id) ids.add(r.id); } catch {} } } catch (e) { if (e.code !== 'ENOENT') throw e; } return ids; }

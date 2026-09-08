@@ -35,6 +35,7 @@ for (const run of lines) {
   for (const [index, source] of (run.sources ?? []).entries()) {
     const url = normalizeSourceUrl(source.url ?? source.href);
     if (!url) continue;
+    const cited = source.citation_visible === true;
     rows.push({
       id: `${run.id}-source${String(index + 1).padStart(3, '0')}`,
       prompt_id: run.prompt_id,
@@ -44,10 +45,11 @@ for (const run of lines) {
       product: run.product,
       mode: run.mode,
       url,
-      cited: source.citation_visible === true,
+      cited,
       source_position: Number.isInteger(source.source_position) ? source.source_position : index + 1,
       observation_run: String(run.observation_run),
       source_title: source.title || source.text || source.aria || null,
+      candidate_basis: cited ? null : (source.candidate_basis || 'shown in Sources panel, not matched to an inline source link'),
       sources_panel_opened: true,
       search_activated: true,
     });
@@ -57,5 +59,7 @@ for (const run of lines) {
 await fs.mkdir(path.dirname(output), { recursive: true });
 await fs.writeFile(output, rows.map((row) => JSON.stringify(row)).join('\n') + (rows.length ? '\n' : ''), 'utf8');
 console.log(`normalized=${rows.length}`);
+console.log(`cited=${rows.filter((row) => row.cited).length}`);
+console.log(`uncited=${rows.filter((row) => !row.cited).length}`);
 console.log(`runs=${lines.length}`);
 console.log(`output=${output}`);

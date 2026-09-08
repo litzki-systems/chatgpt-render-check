@@ -21,7 +21,7 @@ for (const url of urls) {
     results.push(rendered);
     continue;
   }
-  const measurements = measureChunks(rendered.allChunks);
+  const measurements = measureChunks(rendered.allChunks, { language: rendered.language });
   process.stderr.write(`ok, ${rendered.totalChunks} chunks\n`);
   results.push({ ...rendered, measurements });
 }
@@ -36,10 +36,15 @@ for (const r of results) {
   }
   const m = r.measurements;
   report += `| Metric | Value |\n|---|---:|\n`;
+  report += `| Detected language | ${r.language ?? 'unknown'} |\n`;
   report += `| Total chunks | ${r.totalChunks} |\n`;
   report += `| Total words | ${m.totalWords} |\n`;
   report += `| Words in first 3 chunks | ${m.visibleWords} |\n`;
   report += `| First 3 chunk coverage | ${pct(m.visibleCoverage)} |\n`;
+  if (!m.languageCovered) {
+    report += `| Anchor metrics | language not covered (anchors are English-only) |\n\n`;
+    continue;
+  }
   report += `| Anchor coverage in first 3 chunks | ${pct(m.anchorCoverage)} |\n`;
   report += `| First relevant anchor | chunk ${m.firstRelevantChunk ?? 'n/a'} |\n`;
   report += `| Content displacement | ${m.contentDisplacementWords ?? 'n/a'} words |\n`;

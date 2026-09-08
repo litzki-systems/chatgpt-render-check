@@ -1,5 +1,6 @@
 node_modules/
 *.log
+artifacts/
 report.md
 report.json
 playwright/.auth/

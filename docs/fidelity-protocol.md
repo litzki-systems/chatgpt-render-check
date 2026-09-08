@@ -1,0 +1,80 @@
+# Renderer fidelity protocol
+
+Renderer fidelity — how closely this project's HTML → markdown → chunks
+reconstruction matches what ChatGPT's retrieval pipeline actually produces —
+is **open and unverified**. Nothing in this repository, including the
+fingerprint-conformance check below, establishes that match. This document
+describes the one test rig that measures it, and how to run it.
+
+## What the fidelity rig checks, and what it does not
+
+`bin/chatgpt-render-fidelity.mjs` compares this project's reconstruction
+against a real ChatGPT-observed sample, if and only if you supply one. It
+does **not**:
+
+* confirm the fingerprint hypotheses from the secondary source (Peec AI
+  infographic, attributed to Metehan Yesilyurt, posted 2026-09-07; no
+  primary-source link is recorded in this repository — see README);
+* establish citation probability or ranking impact;
+* work at all without a real sample — its bundled fixtures are synthetic
+  and exist only so the rig itself is exercised and testable, never as a
+  substitute for real fidelity evidence.
+
+For the narrower "does our chatgpt mode hit the eight infographic markers
+on a synthetic fixture" check, use
+`bin/chatgpt-render-fingerprint-conformance.mjs` instead (see README). That
+is a conformance check against a claimed feature list, not a fidelity
+measurement against real ChatGPT output.
+
+## Building a sample
+
+A sample is one JSON file:
+
+```json
+{
+  "url": "https://example.com/page",
+  "rendered_body": "<the text ChatGPT actually showed for this page, exactly as observed>",
+  "chunks": [
+    { "text": "<first chunk of that observed text>" },
+    { "text": "<second chunk>" }
+  ]
+}
+```
+
+* `rendered_body` and `chunks[].text` must come from an actual ChatGPT
+  Search observation of that URL (see
+  `experiments/public-chatgpt-baseline/observation-capture.md` for the
+  capture procedure) — not from this project's own renderer.
+* Either add `"html_path": "/path/to/raw-page.html"` pointing at the raw
+  HTML you captured alongside the observation, or omit it and the rig
+  fetches `url` itself at run time (subject to the same fetch layer and
+  robots.txt handling as the rest of the project — see README).
+
+## Running it
+
+```bash
+node bin/chatgpt-render-fidelity.mjs --file sample.json
+```
+
+With no `--file`, the rig runs its two bundled **synthetic** fixtures
+instead (clearly labeled as synthetic in their output) so the tool itself
+stays exercised and testable without a real sample on hand:
+
+```bash
+node bin/chatgpt-render-fidelity.mjs
+```
+
+## Expected output
+
+For each combination of `targetWords` (140/155/170/185/200) and
+`countMode` (`markdown`/`plain`), the rig reports:
+
+* normalized character similarity, reconstructed body vs. observed body;
+* fraction of chunk boundaries that land at exactly the same position;
+* median boundary-position deviation, in words;
+* chunk count, this reconstruction vs. the observation.
+
+The best-scoring combination is printed first, the full table of all ten
+combinations below it. A single run is a single data point — it says
+"this is how close the reconstruction came on this one sample", not "this
+is the fidelity of the renderer" in general.

@@ -10,18 +10,28 @@ Usage:
   chatgpt-render-check --file urls.txt [options]
 
 Options:
-  --file <path>       Read URLs from a file (one per line, # comments allowed)
-  --out <path>        Write report to this file instead of stdout
-  --format <md|json>  Output format (default: md)
-  --chunk-words <n>   Words per chunk (default: 170)
-  --visible <n>        Chunks considered "visible to the model" (default: 3)
-  --timeout <ms>       Per-URL fetch/render timeout in ms (default: 10000)
-  -h, --help           Show this help
+  --file <path>          Read URLs from a file (one per line, # comments allowed)
+  --out <path>           Write report to this file instead of stdout
+  --format <md|json>     Output format (default: md)
+  --chunk-words <n>      Target words per chunk (default: 170)
+  --visible <n>          Chunks considered "visible to the model" (default: 3)
+  --timeout <ms>         Per-URL fetch/render timeout in ms (default: 10000)
+  --mode <stock|chatgpt> Renderer mode (default: stock; see README)
+  --count-mode <markdown|plain>  Word-counting mode for chunking (default: markdown)
+  --hard-cap <n>         Hard per-chunk word ceiling; splits oversized paragraphs (default: none)
+  --artifacts-dir <path> Store gzip'd raw HTML under this dir, keyed by sha256 (default: artifacts)
+  --no-robots            Skip robots.txt checking (default: robots.txt is honored)
+  -h, --help             Show this help
 `);
 }
 
 function parseArgs(argv) {
-  const opts = { urls: [], file: null, out: null, format: 'md', chunkWords: 170, visibleChunks: 3, timeoutMs: 10_000 };
+  const opts = {
+    urls: [], file: null, out: null, format: 'md',
+    chunkWords: 170, visibleChunks: 3, timeoutMs: 10_000,
+    mode: 'stock', countMode: 'markdown', hardCap: null,
+    artifactsDir: 'artifacts', respectRobots: true,
+  };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '-h' || a === '--help') { printHelp(); process.exit(0); }
@@ -31,6 +41,11 @@ function parseArgs(argv) {
     else if (a === '--chunk-words') opts.chunkWords = parseInt(argv[++i], 10);
     else if (a === '--visible') opts.visibleChunks = parseInt(argv[++i], 10);
     else if (a === '--timeout') opts.timeoutMs = parseInt(argv[++i], 10);
+    else if (a === '--mode') opts.mode = argv[++i];
+    else if (a === '--count-mode') opts.countMode = argv[++i];
+    else if (a === '--hard-cap') opts.hardCap = parseInt(argv[++i], 10);
+    else if (a === '--artifacts-dir') opts.artifactsDir = argv[++i];
+    else if (a === '--no-robots') opts.respectRobots = false;
     else if (a.startsWith('http://') || a.startsWith('https://')) opts.urls.push(a);
     else { console.error(`Unknown argument: ${a}`); process.exit(1); }
   }
@@ -46,8 +61,9 @@ function toMarkdown(results) {
     md += `- Renderer: \`${r.renderer}\`\n- Chunks total: ${r.totalChunks}\n- Flagged as visible to model (hypothesis): ${r.visibleToModel.length}\n\n`;
     r.allChunks.forEach((c, i) => {
       const visible = i < r.visibleToModel.length;
-      md += `### Chunk ${i + 1}${visible ? ' — flagged as visible to model' : ''}\n\n`;
-      md += '```\n' + c.trim() + '\n```\n\n';
+      const label = c.splitReason ? ` — hard-cap split (${c.splitReason})` : '';
+      md += `### Chunk ${i + 1}${visible ? ' — flagged as visible to model' : ''}${label}\n\n`;
+      md += '```\n' + c.text.trim() + '\n```\n\n';
     });
     md += '---\n\n';
   }

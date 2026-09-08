@@ -14,12 +14,14 @@ const fileIndex = argv.indexOf('--file');
 const outIndex = argv.indexOf('--out');
 const timeoutIndex = argv.indexOf('--timeout');
 const concurrencyIndex = argv.indexOf('--concurrency');
+const artifactsIndex = argv.indexOf('--artifacts-dir');
 if (fileIndex === -1 || !argv[fileIndex + 1]) usage();
 
 const inputPath = argv[fileIndex + 1];
 const outputPath = outIndex === -1 ? null : argv[outIndex + 1];
 const timeout = timeoutIndex === -1 ? 10000 : Number(argv[timeoutIndex + 1]);
 const concurrency = concurrencyIndex === -1 ? 4 : Number(argv[concurrencyIndex + 1]);
+const artifactsDir = artifactsIndex === -1 ? 'artifacts' : argv[artifactsIndex + 1];
 if (!Number.isFinite(timeout) || timeout < 1000 || !Number.isFinite(concurrency) || concurrency < 1) usage();
 
 const raw = await fs.readFile(inputPath, 'utf8');
@@ -36,6 +38,7 @@ if (domains.length === 0) {
 }
 
 const results = new Array(domains.length);
+const errorCounts = {}; // D: DNS/TLS/timeout/403/429/5xx/empty-body counted separately
 let next = 0;
 let completed = 0;
 
@@ -48,9 +51,9 @@ async function worker() {
     const started = Date.now();
     let rendered;
     try {
-      rendered = await fetchChatgptPreview(url, { timeoutMs: timeout });
+      rendered = await fetchChatgptPreview(url, { timeoutMs: timeout, artifactsDir });
     } catch (error) {
-      rendered = { error: error.message };
+      rendered = { error: error.message, errorCategory: 'other' };
     }
 
     const base = {
@@ -62,7 +65,8 @@ async function worker() {
     };
 
     if (rendered?.error) {
-      results[index] = { ...base, status: 'error', renderer_error: rendered.error };
+      results[index] = { ...base, status: 'error', renderer_error: rendered.error, error_category: rendered.errorCategory ?? 'other' };
+      errorCounts[rendered.errorCategory ?? 'other'] = (errorCounts[rendered.errorCategory ?? 'other'] ?? 0) + 1;
     } else {
       results[index] = {
         ...base,
@@ -71,7 +75,11 @@ async function worker() {
         chunk_words: rendered.chunkWords,
         visible_chunks_hypothesis: rendered.visibleToModel.length,
         total_chunks: rendered.totalChunks,
-        measurements: measureChunks(rendered.allChunks),
+        language: rendered.language,
+        measurements: measureChunks(rendered.allChunks, { language: rendered.language }),
+        meta_tags: rendered.metaTags,
+        html_sha256: rendered.htmlSha256,
+        markdown_sha256: rendered.markdownSha256,
       };
     }
 
@@ -92,6 +100,8 @@ const header = {
   count: results.length,
   renderer: 'chatgpt-render-check',
   renderer_is_simulation: true,
+  artifacts_dir: artifactsDir,
+  error_counts: errorCounts,
 };
 const serialized = JSON.stringify(header) + '\n' + results.map(row => JSON.stringify(row)).join('\n') + '\n';
 

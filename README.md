@@ -20,7 +20,11 @@ measurements
 
 It is a **simulation**, not an inside view of ChatGPT. We do not have access to ChatGPT's internal retrieval implementation.
 
-The original renderer was built from a September 2026 Peec AI control observation by Metehan Yesilyurt. That observation suggested that `html2text` was the closest match among tested parser fingerprints, that common structural containers were removed before rendering, and that the resulting text was divided into blocks of roughly 170 words. Those observations remain hypotheses. They are deliberately exposed as configuration rather than treated as a specification.
+The original renderer was built from a **secondary source**: a Peec AI infographic/control observation attributed to Metehan Yesilyurt, posted 2026-09-07. That observation suggested that `html2text` was the closest match among tested parser fingerprints, that common structural containers were removed before rendering, that the resulting text was divided into blocks of roughly 170 words, and eight further fingerprint markers (bullet, rule, table separator, heading, italic, image, link, form input/button — see `mode: 'chatgpt'` below). Those observations remain hypotheses, not a verified ChatGPT specification. They are deliberately exposed as configuration rather than treated as a specification.
+
+No link to the primary post is recorded in this repository. Attribution above is stated as given; it has not been independently verified against a primary source, and no claim is made beyond "this is what the secondary source is reported to say."
+
+**Renderer fidelity (how closely the reconstruction matches real ChatGPT output) is open and unverified.** `bin/chatgpt-render-fingerprint-conformance.mjs` checks the eight-feature list above against a synthetic fixture; `bin/chatgpt-render-fidelity.mjs` (see `docs/fidelity-protocol.md`) is the test rig for comparing renderer output against a real stream sample. Neither establishes that the fingerprint markers actually match ChatGPT's real output — they only measure this project's own reconstruction against itself and against the secondary source's claims.
 
 ## Why this matters
 
@@ -57,11 +61,17 @@ OpenAI documents that ChatGPT Search can return citations and that users can ins
 
 The semantic anchors are heuristics. They are measurement aids, not a semantic model of ChatGPT. The Evidence anchor requires explicit evidence language or a constrained measured quantity pattern. Years and version numbers alone do not count as evidence.
 
+**Anchor coverage is English-only.** All anchor patterns in `lib/measure.mjs` are English phrases. Pages in other languages are not meaningfully measured by this heuristic — they are reported as "language not covered", not as a genuine zero/absence result. Do not read a non-English page's low anchor coverage as evidence of anything.
+
 No AI visibility score is produced.
 
 No citation probability is produced.
 
 No claim is made that the leading chunks are the only content available to a model.
+
+### meta_tags layer
+
+Every render also extracts the page's raw `<meta>` tags, in document order, as `{name, value}` pairs (`lib/render.mjs#extractMetaTags`). `bin/chatgpt-render-meta-tags.mjs` aggregates per-field frequency across a benchmark run. Where the Peec AI infographic gives a comparison number for a field, it is placed alongside; where it does not, the column reads "not available" rather than a guess — see the secondary-source caveat above.
 
 ## Benchmark corpus
 
@@ -91,6 +101,16 @@ Source: [Tranco List 74V6X](https://tranco-list.eu/list/74V6X)
 
 Reference: Victor Le Pochat, Tom Van Goethem, Samaneh Tajalizadehkhoob, Maciej Korczyński, and Wouter Joosen. 2019. "Tranco: A Research-Oriented Top Sites Ranking Hardened Against Manipulation," Proceedings of the 26th Annual Network and Distributed System Security Symposium (NDSS 2019). https://doi.org/10.14722/ndss.2019.23386
 
+## Fetch layer
+
+Requests use a contactable, project-identifying User-Agent (`ChatGPTRenderCheckBot/1.3 (+https://github.com/litzki-systems/chatgpt-render-check)`), so a site operator can tell what is hitting them and why. `robots.txt` is fetched and its Disallow rules honored before any page fetch (absence of a `robots.txt` is treated as "allowed", not as a disallow signal).
+
+Fetch failures are counted by category rather than lumped together: `dns`, `tls`, `timeout`, `http_403`, `http_429`, `http_5xx`, `empty_body`, plus a residual `other`. `chatgpt-render-benchmark.mjs`'s JSONL header carries an `error_counts` object with these tallies.
+
+## Reproducibility
+
+Every successful render records `html_sha256` and `markdown_sha256` (SHA-256 of the exact bytes fetched/produced) alongside the measurement row, and the raw fetched HTML is gzip-stored under `artifacts/<sha256>.html.gz` (configurable with `--artifacts-dir`; git-ignored by default — these accumulate quickly across a benchmark run). A result four weeks old can be traced back to the exact HTML it came from.
+
 ## Public observation dataset
 
 The repository supports a JSONL based observation workflow. A researcher records what is publicly visible in ChatGPT Search and keeps that observation separate from renderer output.
@@ -109,8 +129,13 @@ The dataset processor fetches each URL, runs the renderer, and appends determini
 node bin/chatgpt-render-check.mjs --file urls.txt --out report.md
 node bin/chatgpt-render-measure.mjs https://example.com/
 node bin/chatgpt-render-dataset.mjs --file observations.jsonl --out rendered.jsonl
+node bin/chatgpt-render-fingerprint-conformance.mjs
+node bin/chatgpt-render-meta-tags.mjs --file experiments/results/tranco-74V6X-render.jsonl
 npm run test:measure
+npm run test:render
 ```
+
+See `docs/fidelity-protocol.md` for the renderer-fidelity test rig (`bin/chatgpt-render-fidelity.mjs`).
 
 ## Research boundaries
 

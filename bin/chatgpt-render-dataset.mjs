@@ -47,7 +47,7 @@ for (const line of lines) {
     continue;
   }
 
-  const measurements = measureChunks(rendered.allChunks);
+  const measurements = measureChunks(rendered.allChunks, { language: rendered.language });
   process.stderr.write(`ok, ${rendered.totalChunks} chunks\n`);
 
   output.push({

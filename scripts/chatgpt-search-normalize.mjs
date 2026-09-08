@@ -18,7 +18,14 @@ function normalizeSourceUrl(value) {
   if (!value) return null;
   const markdown = value.match(/^\[.*?\]\((https?:\/\/[^)]+)\)$/i);
   const candidate = markdown ? markdown[1] : value;
-  return /^https?:\/\//i.test(candidate) ? candidate : null;
+  try {
+    const parsed = new URL(candidate);
+    if (!/^https?:$/i.test(parsed.protocol)) return null;
+    parsed.hash = '';
+    return parsed.toString();
+  } catch {
+    return null;
+  }
 }
 
 for (const run of lines) {

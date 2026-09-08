@@ -1,0 +1,30 @@
+{"id":"s001","category":"informational","prompt":"What is retrieval augmented generation and how does it work?"}
+{"id":"s002","category":"informational","prompt":"What is the difference between retrieval augmented generation and fine tuning?"}
+{"id":"s003","category":"informational","prompt":"What are the main limitations of retrieval augmented generation?"}
+{"id":"s004","category":"informational","prompt":"How does semantic search work for retrieval augmented generation?"}
+{"id":"s005","category":"informational","prompt":"What is a vector database and how is it used in RAG systems?"}
+{"id":"s006","category":"informational","prompt":"How do vector embeddings support semantic search?"}
+{"id":"s007","category":"informational","prompt":"What is chunking in a retrieval augmented generation system?"}
+{"id":"s008","category":"informational","prompt":"How does reranking improve retrieval augmented generation?"}
+{"id":"s009","category":"informational","prompt":"What makes a document useful for retrieval augmented generation?"}
+{"id":"s010","category":"informational","prompt":"How do AI systems retrieve information from websites?"}
+{"id":"s011","category":"commercial","prompt":"What are the best platforms for retrieval augmented generation in 2026?"}
+{"id":"s012","category":"commercial","prompt":"What are the best vector databases for RAG applications in 2026?"}
+{"id":"s013","category":"commercial","prompt":"What are the best semantic search tools for AI applications?"}
+{"id":"s014","category":"commercial","prompt":"What are the best tools for evaluating RAG systems?"}
+{"id":"s015","category":"commercial","prompt":"What are the best tools for monitoring RAG applications in production?"}
+{"id":"s016","category":"commercial","prompt":"What are the best enterprise platforms for building RAG applications?"}
+{"id":"s017","category":"commercial","prompt":"What are the best document retrieval tools for enterprise AI?"}
+{"id":"s018","category":"commercial","prompt":"What are the best AI search platforms for enterprise knowledge bases?"}
+{"id":"s019","category":"commercial","prompt":"What are the best tools for testing AI search and retrieval quality?"}
+{"id":"s020","category":"commercial","prompt":"What are the best platforms for improving website content for AI search?"}
+{"id":"s021","category":"problem","prompt":"Why does a RAG system retrieve irrelevant documents?"}
+{"id":"s022","category":"problem","prompt":"Why can an AI system retrieve the wrong web page?"}
+{"id":"s023","category":"problem","prompt":"Why does a RAG system retrieve too much irrelevant content?"}
+{"id":"s024","category":"problem","prompt":"Why can two similar web pages perform differently in AI retrieval?"}
+{"id":"s025","category":"problem","prompt":"How can website structure affect AI retrieval?"}
+{"id":"s026","category":"problem","prompt":"How can navigation and boilerplate reduce useful content in machine retrieval?"}
+{"id":"s027","category":"problem","prompt":"How can a website owner make important content easier for AI systems to retrieve?"}
+{"id":"s028","category":"problem","prompt":"How can companies test whether important website content appears early in a machine readable representation?"}
+{"id":"s029","category":"problem","prompt":"How can retrieval quality be improved when documents contain large amounts of boilerplate?"}
+{"id":"s030","category":"problem","prompt":"How can organizations evaluate whether web content is suitable for AI retrieval?"}

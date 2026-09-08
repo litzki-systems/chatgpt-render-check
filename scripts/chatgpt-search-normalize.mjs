@@ -14,12 +14,20 @@ const output = path.resolve(args.get('out') ?? 'experiments/public-chatgpt-basel
 const lines = (await fs.readFile(input, 'utf8')).split(/\r?\n/).filter(Boolean).map(JSON.parse);
 const rows = [];
 
+function normalizeSourceUrl(value) {
+  if (!value) return null;
+  const markdown = value.match(/^\[.*?\]\((https?:\/\/[^)]+)\)$/i);
+  const candidate = markdown ? markdown[1] : value;
+  return /^https?:\/\//i.test(candidate) ? candidate : null;
+}
+
 for (const run of lines) {
   if (run.automation_error) continue;
   if (run.search_activated !== true) continue;
+  if (run.sources_panel_opened !== true) continue;
   for (const [index, source] of (run.sources ?? []).entries()) {
-    const url = source.url ?? source.href;
-    if (!/^https?:\/\//i.test(url)) continue;
+    const url = normalizeSourceUrl(source.url ?? source.href);
+    if (!url) continue;
     rows.push({
       id: `${run.id}-source${String(index + 1).padStart(3, '0')}`,
       prompt_id: run.prompt_id,
@@ -29,11 +37,11 @@ for (const run of lines) {
       product: run.product,
       mode: run.mode,
       url,
-      cited: true,
-      source_position: index + 1,
+      cited: source.citation_visible === true,
+      source_position: Number.isInteger(source.source_position) ? source.source_position : index + 1,
       observation_run: String(run.observation_run),
       source_title: source.title || source.text || source.aria || null,
-      sources_panel_opened: run.sources_panel_opened === true,
+      sources_panel_opened: true,
       search_activated: true,
     });
   }

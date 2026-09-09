@@ -13,3 +13,5 @@ captures/
 playwright/
 .DS_Store
 playwright/
+experiments/tranco-74V6X-render.jsonl
+experiments/tranco-74V6X-render-results.zip

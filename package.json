@@ -15,6 +15,7 @@
     "chatgpt-render-fingerprint-conformance": "./bin/chatgpt-render-fingerprint-conformance.mjs",
     "chatgpt-render-meta-tags": "./bin/chatgpt-render-meta-tags.mjs",
     "chatgpt-render-fidelity": "./bin/chatgpt-render-fidelity.mjs",
+    "chatgpt-render-category-study": "./bin/chatgpt-render-category-study.mjs",
     "chatgpt-search-auth": "./scripts/chatgpt-search-auth.mjs",
     "chatgpt-search-run": "./scripts/chatgpt-search-runner-v2.mjs",
     "chatgpt-search-normalize": "./scripts/chatgpt-search-normalize.mjs"

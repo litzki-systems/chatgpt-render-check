@@ -1,0 +1,7 @@
+{"_synthetic":true,"_note":"SYNTHETIC smoke-test fixture for bin/chatgpt-render-category-study.mjs. These rows were NOT observed in any ChatGPT response — the URLs were hand-picked from the Tranco benchmark's known-renderable domains purely to exercise the rig end to end. The prompt_ids are real catalog ids, the pairing between prompt and URL is invented. This file is far below the study gate by design and must never be used as, or reported as, observation data."}
+{"prompt_id":"v001","url":"https://example.com/"}
+{"prompt_id":"v003","url":"https://w3.org/"}
+{"prompt_id":"v011","url":"https://python.org/"}
+{"prompt_id":"v013","url":"https://gnu.org/"}
+{"prompt_id":"v021","url":"https://ietf.org/"}
+{"prompt_id":"v031","url":"https://wikipedia.org/"}

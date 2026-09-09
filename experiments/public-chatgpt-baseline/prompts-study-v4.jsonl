@@ -1,0 +1,40 @@
+{"id":"v001","category":"informational","prompt":"How does retrieval augmented generation work, and what are its main components?"}
+{"id":"v002","category":"informational","prompt":"What are the main differences between sparse and dense retrieval?"}
+{"id":"v003","category":"informational","prompt":"How does semantic search retrieve relevant documents?"}
+{"id":"v004","category":"informational","prompt":"What is reranking in information retrieval, and why is it useful?"}
+{"id":"v005","category":"informational","prompt":"How does document chunking affect retrieval quality?"}
+{"id":"v006","category":"informational","prompt":"What makes a web page useful as a source for an AI answer?"}
+{"id":"v007","category":"informational","prompt":"How do search systems evaluate the relevance of retrieved documents?"}
+{"id":"v008","category":"informational","prompt":"What are common causes of poor retrieval quality in RAG systems?"}
+{"id":"v009","category":"informational","prompt":"How can machine readable page structure affect information retrieval?"}
+{"id":"v010","category":"informational","prompt":"How do search engines combine lexical and semantic signals?"}
+{"id":"v011","category":"commercial","prompt":"Which platforms are commonly used to build retrieval augmented generation applications?"}
+{"id":"v012","category":"commercial","prompt":"Which vector databases are commonly used for semantic search applications?"}
+{"id":"v013","category":"commercial","prompt":"Which tools are commonly used to evaluate RAG retrieval quality?"}
+{"id":"v014","category":"commercial","prompt":"Which enterprise search platforms support semantic retrieval?"}
+{"id":"v015","category":"commercial","prompt":"Which tools can monitor retrieval quality in production AI applications?"}
+{"id":"v016","category":"commercial","prompt":"Which platforms are commonly used for enterprise knowledge retrieval?"}
+{"id":"v017","category":"commercial","prompt":"Which tools can help evaluate website content for AI search?"}
+{"id":"v018","category":"commercial","prompt":"Which platforms support hybrid lexical and semantic search?"}
+{"id":"v019","category":"commercial","prompt":"Which tools are commonly used for testing search relevance?"}
+{"id":"v020","category":"commercial","prompt":"Which enterprise platforms provide document retrieval for AI applications?"}
+{"id":"v021","category":"problem","prompt":"Why might a search system retrieve a relevant document but use another document in the final answer?"}
+{"id":"v022","category":"problem","prompt":"Why can two similar pages receive different treatment in an AI search response?"}
+{"id":"v023","category":"problem","prompt":"Why might a search result appear relevant while its page contributes little to an AI answer?"}
+{"id":"v024","category":"problem","prompt":"How can navigation and boilerplate affect the useful content available for retrieval?"}
+{"id":"v025","category":"problem","prompt":"How can page structure make important information harder for automated systems to locate?"}
+{"id":"v026","category":"problem","prompt":"How can large amounts of navigation content affect machine readable page representations?"}
+{"id":"v027","category":"problem","prompt":"How can website owners test whether important information appears early in a machine readable page?"}
+{"id":"v028","category":"problem","prompt":"How can a website owner evaluate the retrieval usefulness of a long article?"}
+{"id":"v029","category":"problem","prompt":"How can organizations compare the machine readable structure of similar web pages?"}
+{"id":"v030","category":"problem","prompt":"How can retrieval systems handle pages containing substantial boilerplate and repeated navigation?"}
+{"id":"v031","category":"news","prompt":"What are the latest developments in AI powered web search?"}
+{"id":"v032","category":"news","prompt":"What changes have search providers recently announced for AI generated answers?"}
+{"id":"v033","category":"news","prompt":"What are the most recent updates to how AI assistants cite web sources?"}
+{"id":"v034","category":"news","prompt":"What has recently been reported about how AI search systems select their sources?"}
+{"id":"v035","category":"news","prompt":"What are the latest regulatory developments affecting AI systems and web content use?"}
+{"id":"v036","category":"news","prompt":"What recent studies have examined how AI answer engines retrieve web content?"}
+{"id":"v037","category":"news","prompt":"What are the latest changes to how publishers control AI crawler access?"}
+{"id":"v038","category":"news","prompt":"What has been reported recently about referral traffic from AI search products?"}
+{"id":"v039","category":"news","prompt":"What newer retrieval augmented generation techniques are currently being discussed?"}
+{"id":"v040","category":"news","prompt":"What recent announcements have been made about AI models with web browsing?"}

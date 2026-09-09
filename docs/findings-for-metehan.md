@@ -99,7 +99,33 @@ A single link is associated with near-certain (99%) boundary shift on this
 population; the presence/absence of any link matters far more than its
 density.
 
-## 5. Form-placeholder effect on zero-link pages
+## 5. Structural limit: pre-indexed vs. fresh fetch is not reachable with this method
+
+Source: `docs/prompt-category-study.md`.
+
+The open question of whether retrieval follows a pre-indexed ("labrador")
+or fresh-fetch path, and whether that varies by prompt type, **cannot be
+answered by anything in this repository**, and this is recorded rather
+than worked around.
+
+The distinguishing signature is whether raw chunk scores from the
+search-result record are carried into the fetched-page record and
+rescaled. Those scores appear only in the debug SSE stream. The public
+ChatGPT UI — the only source this project observes — shows which sources
+were used, not how they were scored or whether they were already indexed.
+No amount of prompt-catalog or renderer work changes that: it is a limit
+of the observation channel, not of effort spent.
+
+The same limit applies to the news scaling target in (2). Confirming or
+refuting the 0.5 value requires the same unreachable scores, so the news
+prompt category added to the study corpus does **not** test it.
+
+The debug-SSE path that would reach these values exists in the repository
+(`bin/sse-capture.mjs`) but has never been run, is not validated, and
+depends on a header that may no longer work. It is a deliberate non-goal
+at present, not a pending task.
+
+## 6. Form-placeholder effect on zero-link pages
 
 Source: `dry-run/findings.md`, `benchmark/page-contents-vs-stock-full.md`.
 

@@ -8,7 +8,9 @@ Do pages that ChatGPT visibly cites show different structural characteristics in
 
 ## Study corpus
 
-`prompts-study-v3.jsonl` is the fixed citation-study corpus. It contains 30 neutral AI retrieval and search prompts: 10 informational, 10 commercial comparison and 10 problem oriented.
+`prompts-study-v3.jsonl` is the fixed citation-study corpus. It contains 30 neutral AI retrieval and search prompts: 10 informational, 10 commercial comparison and 10 problem oriented. It stays unmodified.
+
+`prompts-study-v4.jsonl` is a verbatim superset of v3 — same 30 prompts, same ids — plus 10 news prompts (`v031`–`v040`), for the prompt-category rendering study (`docs/prompt-category-study.md`). Shared prompts keep their ids, so observations collected against either corpus remain comparable. Running v4 also satisfies this citation study, since v3 is contained in it.
 
 Self referential SOVP, CERTavia and Litzki Systems prompts are excluded. Brand visibility is a separate study.
 

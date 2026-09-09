@@ -15,3 +15,12 @@ playwright/
 playwright/
 experiments/tranco-74V6X-render.jsonl
 experiments/tranco-74V6X-render-results.zip
+
+# Derived pipeline outputs (bin/chatgpt-render-join.mjs / -observation-analysis.mjs):
+# regenerable from tracked raw-observations.jsonl + a benchmark file, not raw data.
+# A prior joined.jsonl on disk was generated from the observations.jsonl added in
+# d43020d and discarded one hour later in fac6132 ("Reset public observation
+# dataset for v3 methodology") -- that source data no longer exists in this repo,
+# so delete any local joined.jsonl/analysis.md rather than reusing or committing it.
+experiments/public-chatgpt-baseline/joined.jsonl
+experiments/public-chatgpt-baseline/analysis.md

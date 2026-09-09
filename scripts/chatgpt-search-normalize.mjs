@@ -28,10 +28,33 @@ function normalizeSourceUrl(value) {
   }
 }
 
+/** Whether a run carries observable evidence that its answer was produced
+ * with web search, rather than an assumption that it was.
+ *
+ * The runner can only prove that its activation click landed, not that the
+ * resulting answer used search — the control is a toggle, so a click can
+ * even turn an active search off. So the decision is made here, from what
+ * was observed after the answer arrived: a Sources panel, external sources
+ * in it, or external links in the answer body. A run that produced none of
+ * these is not evidence of an unsearched answer either; it is simply not
+ * usable for a cited-vs-uncited comparison, and is skipped and counted.
+ *
+ * Records without `search_evidence` (e.g. from the superseded
+ * scripts/chatgpt-search-runner.mjs, which reported only whether its click
+ * succeeded) do not satisfy this and are counted as skipped rather than
+ * silently admitted on the weaker signal. */
+function hasSearchEvidence(run) {
+  const evidence = run.search_evidence;
+  if (!evidence) return false;
+  return evidence.sources_panel_present === true || evidence.external_source_count > 0 || evidence.inline_citation_count > 0;
+}
+
+const skipped = { automation_error: 0, no_search_evidence: 0, sources_panel_not_opened: 0 };
+
 for (const run of lines) {
-  if (run.automation_error) continue;
-  if (run.search_activated !== true) continue;
-  if (run.sources_panel_opened !== true) continue;
+  if (run.automation_error) { skipped.automation_error += 1; continue; }
+  if (!hasSearchEvidence(run)) { skipped.no_search_evidence += 1; continue; }
+  if (run.sources_panel_opened !== true) { skipped.sources_panel_not_opened += 1; continue; }
   for (const [index, source] of (run.sources ?? []).entries()) {
     const url = normalizeSourceUrl(source.url ?? source.href);
     if (!url) continue;
@@ -50,8 +73,8 @@ for (const run of lines) {
       observation_run: String(run.observation_run),
       source_title: source.title || source.text || source.aria || null,
       candidate_basis: cited ? null : (source.candidate_basis || 'shown in Sources panel, not matched to an inline source link'),
-      sources_panel_opened: true,
-      search_activated: true,
+      sources_panel_opened: run.sources_panel_opened,
+      search_evidence: run.search_evidence,
     });
   }
 }
@@ -62,4 +85,7 @@ console.log(`normalized=${rows.length}`);
 console.log(`cited=${rows.filter((row) => row.cited).length}`);
 console.log(`uncited=${rows.filter((row) => !row.cited).length}`);
 console.log(`runs=${lines.length}`);
+console.log(`skipped_automation_error=${skipped.automation_error}`);
+console.log(`skipped_no_search_evidence=${skipped.no_search_evidence}`);
+console.log(`skipped_sources_panel_not_opened=${skipped.sources_panel_not_opened}`);
 console.log(`output=${output}`);

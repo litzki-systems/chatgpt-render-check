@@ -29,23 +29,29 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function textOf(locator) { try { return (await locator.innerText()).trim(); } catch { return ''; } }
 async function clickVisible(locator) { try { if (await locator.isVisible({ timeout: 1200 })) { await locator.click(); return true; } } catch {} return false; }
 
+// Returns which UI path successfully clicked a search control, or null if
+// none did. Deliberately NOT a boolean: a successful click is evidence
+// that a control was found and pressed, not proof that the answer was
+// produced with web search on. The control is a toggle, so a click can
+// also turn an already-active search OFF and still report success here.
+// What actually happened is recorded post hoc in search_evidence.
 async function activateSearch(page) {
   const direct = [page.getByRole('button', { name: /^(Search|Web search|Suchen|Websuche)$/i }).first(), page.getByRole('menuitem', { name: /^(Search|Web search|Suchen|Websuche)$/i }).first()];
-  for (const item of direct) if (await clickVisible(item)) return true;
+  for (const item of direct) if (await clickVisible(item)) return 'direct-control';
   const addButton = page.getByRole('button', { name: /Dateien und mehr hinzufügen|Add files and more/i }).first();
   if (await clickVisible(addButton)) {
     await page.waitForTimeout(300);
     const menuItems = [page.getByRole('menuitem', { name: /^(Search|Web search|Suchen|Websuche)$/i }).first(), page.getByRole('button', { name: /^(Search|Web search|Suchen|Websuche)$/i }).first(), page.getByText(/^(Search|Web search|Suchen|Websuche)$/i).first()];
-    for (const item of menuItems) if (await clickVisible(item)) return true;
+    for (const item of menuItems) if (await clickVisible(item)) return 'add-menu';
   }
   const composer = page.locator('textarea').last();
   if (await composer.isVisible({ timeout: 1000 })) {
     await composer.fill('/'); await page.waitForTimeout(300);
     const slash = [page.getByRole('option', { name: /^(Search|Web search|Suchen|Websuche)$/i }).first(), page.getByRole('menuitem', { name: /^(Search|Web search|Suchen|Websuche)$/i }).first(), page.getByText(/^(Search|Web search|Suchen|Websuche)$/i).first()];
-    for (const item of slash) if (await clickVisible(item)) return true;
+    for (const item of slash) if (await clickVisible(item)) return 'slash-command';
     await composer.fill('');
   }
-  return false;
+  return null;
 }
 
 async function waitStable(page) {
@@ -95,7 +101,8 @@ async function runObservation(prompt, run, ids, worker) {
   const id = `${prompt.id}-run${String(run).padStart(3, '0')}`; const page = await worker.context.newPage(); page.setDefaultTimeout(timeoutMs); console.log(`Running ${id}: ${prompt.prompt}`);
   try {
     await page.goto('https://chatgpt.com/', { waitUntil: 'domcontentloaded', timeout: timeoutMs }); await page.waitForTimeout(500);
-    if (!(await activateSearch(page))) throw new Error('Could not explicitly activate ChatGPT Search via the + tool picker');
+    const activationMethod = await activateSearch(page);
+    if (!activationMethod) throw new Error('Could not explicitly activate ChatGPT Search via the + tool picker');
     const composer = page.locator('textarea').last(); await composer.waitFor({ state: 'visible', timeout: timeoutMs }); await composer.fill(prompt.prompt); await composer.press('Enter'); await waitStable(page);
     const inlineCitationLinks = await collectInlineCitationLinks(page);
     let sourcesOpened = false;
@@ -103,7 +110,15 @@ async function runObservation(prompt, run, ids, worker) {
     const sources = await collectSources(page, sourcesOpened);
     const classifiedSources = sources.map((source, n) => { const match = sourceMatchesInline(source, inlineCitationLinks); return { url: source.href, title: source.text || source.aria || null, source_position: n + 1, citation_visible: match.cited, citation_evidence: match.evidence, candidate_basis: match.cited ? null : 'shown in Sources panel, no exact inline source link captured before panel opening' }; });
     let screenshotPath = null; if (screenshot) { screenshotPath = path.join(screenshotDir, `${id}.png`); await page.screenshot({ path: screenshotPath, fullPage: true }); }
-    const record = { id, prompt_id: prompt.id, category: prompt.category, prompt: prompt.prompt, observation_run: String(run), observed_at: new Date().toISOString(), product: 'chatgpt-web', mode: 'search', search_activated: true, sources_panel_opened: sourcesOpened, response_url: page.url(), screenshot_path: screenshotPath ? path.relative(process.cwd(), screenshotPath) : null, source_count: classifiedSources.length, sources: classifiedSources, inline_citation_links: inlineCitationLinks, response_text: await textOf(page.locator('body')) };
+    // search_evidence replaces the former `search_activated: true`. That
+    // field was set unconditionally: reaching this line only proves the
+    // activation click succeeded (the throw above guarantees that much),
+    // never that the answer was produced with web search on. These four
+    // observations are what was actually seen; whether that amounts to a
+    // searched answer is decided downstream (chatgpt-search-normalize.mjs),
+    // from the evidence rather than from an assumption made here.
+    const searchEvidence = { activation_method: activationMethod, sources_panel_present: sourcesOpened, external_source_count: classifiedSources.length, inline_citation_count: inlineCitationLinks.length };
+    const record = { id, prompt_id: prompt.id, category: prompt.category, prompt: prompt.prompt, observation_run: String(run), observed_at: new Date().toISOString(), product: 'chatgpt-web', mode: 'search', search_evidence: searchEvidence, sources_panel_opened: sourcesOpened, response_url: page.url(), screenshot_path: screenshotPath ? path.relative(process.cwd(), screenshotPath) : null, source_count: classifiedSources.length, sources: classifiedSources, inline_citation_links: inlineCitationLinks, response_text: await textOf(page.locator('body')) };
     worker.records.push(record); ids.add(id); console.log(`  captured ${record.source_count} sources (${classifiedSources.filter((s) => s.citation_visible).length} matched inline)`);
   } catch (error) {
     const record = { id, prompt_id: prompt.id, category: prompt.category, prompt: prompt.prompt, observation_run: String(run), observed_at: new Date().toISOString(), product: 'chatgpt-web', mode: 'search', automation_error: true, error: error.message || String(error), sources: [] }; worker.records.push(record); ids.add(id); console.error(`  ERROR: ${record.error}`);

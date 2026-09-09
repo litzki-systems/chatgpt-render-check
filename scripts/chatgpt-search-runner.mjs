@@ -1,3 +1,11 @@
+// SUPERSEDED by scripts/chatgpt-search-runner-v2.mjs, which is what
+// `npm run observe:chatgpt` runs. Kept for reference only.
+//
+// Output from this version is NOT usable: it writes `search_activated`,
+// which records only whether its activation click succeeded, and
+// chatgpt-search-normalize.mjs now requires the `search_evidence` object
+// v2 produces instead. Runs recorded here are counted as
+// skipped_no_search_evidence and contribute nothing.
 import { chromium } from 'playwright';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs/promises';

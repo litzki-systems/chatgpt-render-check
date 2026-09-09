@@ -20,14 +20,26 @@ does **not**:
   and exist only so the rig itself is exercised and testable, never as a
   substitute for real fidelity evidence.
 
-For the narrower "does our chatgpt mode hit the eight infographic markers
-on a synthetic fixture" check, use
+For the narrower "do our fingerprint modes hit the eight infographic
+markers on a synthetic fixture" check, use
 `bin/chatgpt-render-fingerprint-conformance.mjs` instead (see README). That
 tool compares output against **our own transcription** of the claimed
 feature list — not against a real ChatGPT rendering. Its 8/8 for `mode:
-'chatgpt'` and 4/8 for `mode: 'stock'` says the modes differ exactly where
-they were designed to (italic, image, link, form input/button); it says
-nothing about whether either mode matches real ChatGPT output.
+'snippet'` and `mode: 'page_contents'`, and 4/8 for `mode: 'stock'`, says
+the modes differ exactly where they were designed to (italic, image, link,
+form input/button); it says nothing about whether any mode matches real
+ChatGPT output.
+
+**Which representation a sample belongs to matters here.** A sample
+captured from a search-result record carries `【n†text】` citation anchors;
+one captured from a fetched page does not (see README, "Two
+representations of the same passage"). Comparing a reconstruction against
+the wrong one produces a character-similarity penalty that is an artifact
+of the representation mismatch, not a fidelity signal. Record which
+representation a sample came from, and use `stripCitationAnchors()` from
+`lib/render.mjs` to normalize when the two must be compared directly. Note
+that the rig itself still reconstructs with `RECONSTRUCTION_MODE = 'stock'`
+— neither fingerprint mode is wired into it yet.
 
 ## Building a sample
 

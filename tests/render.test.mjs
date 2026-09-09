@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { chunkMarkdown, detectLanguage, extractMetaTags, renderAsMarkdown } from '../lib/render.mjs';
+import { chunkMarkdown, detectLanguage, extractMetaTags, renderAsMarkdown, stripCitationAnchors } from '../lib/render.mjs';
 import { measureChunks } from '../lib/measure.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -24,23 +24,35 @@ assert.deepEqual(tags, [
   { name: 'refresh', value: '30' },
 ]);
 
-// Fingerprint fixture: chatgpt mode must hit all eight features, stock mode must not.
+// Fingerprint fixture: both fingerprint modes must hit the seven shared
+// render features; they differ only in the link representation.
 const fixturePath = join(__dirname, '..', 'experiments', 'fixtures', 'fingerprint-conformance.html');
 const fixtureHtml = await fs.readFile(fixturePath, 'utf8');
 
-const chatgptMd = await renderAsMarkdown(fixtureHtml, { mode: 'chatgpt' });
-assert.match(chatgptMd, /\*fixture italic text\*/, 'chatgpt mode must use asterisk emphasis');
-assert.match(chatgptMd, /Image: fixture image alt text/, 'chatgpt mode must collapse images to Image: <alt>');
-assert.match(chatgptMd, /【\d+†fixture link text】/, 'chatgpt mode must collapse links to 【n†text】');
-assert.match(chatgptMd, /\[Input: fixture input placeholder\]/, 'chatgpt mode must placeholder form inputs');
-assert.match(chatgptMd, /\[Button: Fixture Button\]/, 'chatgpt mode must placeholder buttons');
-assert.doesNotMatch(chatgptMd, /https:\/\/example\.com\/fixture-page/, 'chatgpt mode must drop link URLs');
+const snippetMd = await renderAsMarkdown(fixtureHtml, { mode: 'snippet' });
+assert.match(snippetMd, /\*fixture italic text\*/, 'snippet mode must use asterisk emphasis');
+assert.match(snippetMd, /Image: fixture image alt text/, 'snippet mode must collapse images to Image: <alt>');
+assert.match(snippetMd, /【\d+†fixture link text】/, 'snippet mode must collapse links to 【n†text】');
+assert.match(snippetMd, /\[Input: fixture input placeholder\]/, 'snippet mode must placeholder form inputs');
+assert.match(snippetMd, /\[Button: Fixture Button\]/, 'snippet mode must placeholder buttons');
+assert.doesNotMatch(snippetMd, /https:\/\/example\.com\/fixture-page/, 'snippet mode must drop link URLs');
+
+// page_contents is snippet with the citation-anchor wrapper stripped: same
+// seven render features, anchor text kept as plain text, wrapper gone.
+const pageMd = await renderAsMarkdown(fixtureHtml, { mode: 'page_contents' });
+assert.match(pageMd, /\*fixture italic text\*/, 'page_contents keeps asterisk emphasis');
+assert.match(pageMd, /Image: fixture image alt text/, 'page_contents keeps collapsed images');
+assert.match(pageMd, /\[Input: fixture input placeholder\]/, 'page_contents keeps input placeholders');
+assert.match(pageMd, /fixture link text/, 'page_contents must keep the link anchor text');
+assert.doesNotMatch(pageMd, /【\d+†/, 'page_contents must strip the citation-anchor wrapper');
+assert.doesNotMatch(pageMd, /https:\/\/example\.com\/fixture-page/, 'page_contents must drop link URLs');
+assert.equal(stripCitationAnchors(snippetMd), pageMd, 'page_contents must equal snippet with anchors stripped');
 
 // Stock mode must NOT produce the fingerprint markers — it is the
-// "unmodified html2text" baseline the chatgpt mode is compared against.
-// bin/chatgpt-render-fingerprint-conformance.mjs checks these same four
-// markers with the same single (non-mode-conditional) pattern per feature;
-// asserting the negative here on both sides keeps that scoring honest.
+// "unmodified html2text" baseline the fingerprint modes are compared
+// against. bin/chatgpt-render-fingerprint-conformance.mjs checks these same
+// markers with the same single pattern per feature for both fingerprint
+// modes; asserting the negative here keeps that scoring honest.
 const stockMd = await renderAsMarkdown(fixtureHtml, { mode: 'stock' });
 assert.match(stockMd, /_fixture italic text_/, 'stock mode keeps underscore emphasis (default html2text)');
 assert.doesNotMatch(stockMd, /\*fixture italic text\*/, 'stock mode must not use asterisk emphasis');
@@ -48,6 +60,34 @@ assert.doesNotMatch(stockMd, /Image: fixture image alt text/, 'stock mode must n
 assert.doesNotMatch(stockMd, /【\d+†fixture link text】/, 'stock mode must not collapse links to 【n†text】');
 assert.doesNotMatch(stockMd, /\[Input:/, 'stock mode does not add input placeholders');
 assert.doesNotMatch(stockMd, /\[Button:/, 'stock mode does not add button placeholders');
+
+await assert.rejects(
+  () => renderAsMarkdown(fixtureHtml, { mode: 'chatgpt' }),
+  /unknown mode/,
+  'a retired or misspelled mode name must fail loudly, not fall back to a default'
+);
+
+// The citation-anchor wrapper carries no surrounding whitespace, so
+// stripping it changes the character count but must not move a single
+// chunk boundary. This is what makes one shared chunker correct for both
+// representations; if it ever fails, the two representations need separate
+// chunking and docs/score-normalization.md's premise is void.
+const linkedParagraphs = Array.from({ length: 40 }, (_, i) =>
+  `<p>Paragraph ${i} with running prose long enough to matter for the boundary calculation, plus <a href="https://example.com/t-${i}">an inline link with several words of anchor text</a> and more trailing prose after it.</p>`
+).join('\n');
+const anchorHeavyMd = await renderAsMarkdown(`<html lang="en"><body><main>${linkedParagraphs}</main></body></html>`, { mode: 'snippet' });
+const anchorStrippedMd = stripCitationAnchors(anchorHeavyMd);
+assert.ok(/【\d+†/.test(anchorHeavyMd), 'fixture must actually produce citation anchors');
+assert.ok(anchorHeavyMd.length > anchorStrippedMd.length, 'stripping must shorten the character count');
+
+for (const countMode of ['markdown', 'plain']) {
+  const withAnchors = chunkMarkdown(anchorHeavyMd, { targetWords: 170, countMode });
+  const without = chunkMarkdown(anchorStrippedMd, { targetWords: 170, countMode });
+  assert.equal(withAnchors.length, without.length, `chunk count must not change with anchors stripped (${countMode})`);
+  const wordsOf = t => stripCitationAnchors(t).trim().split(/\s+/).filter(Boolean).length;
+  const offsets = chunks => { let o = 0; return chunks.map(c => (o += wordsOf(c.text))); };
+  assert.deepEqual(offsets(withAnchors), offsets(without), `chunk boundaries must not move with anchors stripped (${countMode})`);
+}
 
 // chunkMarkdown: legacy numeric call keeps old markdown-syntax word counting.
 const heavyMarkdown = '# Heading one two three\n\n' + '- item four five\n- item six seven'.repeat(1);

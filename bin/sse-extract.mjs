@@ -37,6 +37,22 @@ if (mode === 'out' && !outFile) usage();
 // Each value is a dot/bracket path into a parsed JSON fragment, evaluated
 // against every fragment collected from the file; the first fragment where
 // the path resolves wins, per field, per page.
+//
+// Names reported by the secondary source (Metehan Yesilyurt, part 2,
+// 2026-09-09) — CANDIDATES TO LOOK FOR in --inspect output, deliberately
+// not filled in below, because a name quoted second-hand is still a guess
+// until it is seen in a real capture:
+//
+//   snippet::parts   per-passage text in the search-result record, WITH
+//                    【n†text】 citation anchors
+//   snippet::scores  raw per-chunk scores in that same record
+//   page_contents    the fetched-page record the model reads, anchors
+//                    stripped, scores rescaled (docs/score-normalization.md)
+//
+// Which of the two a captured sample came from determines the renderer mode
+// it should be compared against (`snippet` vs `page_contents`) — record it
+// on the sample rather than inferring it later from whether anchors happen
+// to be present.
 const FIELD_PATHS = {
   // url: 'result.url',
   // rendered_body: 'result.content',

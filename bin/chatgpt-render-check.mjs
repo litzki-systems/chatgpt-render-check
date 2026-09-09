@@ -16,7 +16,11 @@ Options:
   --chunk-words <n>      Target words per chunk (default: 170)
   --visible <n>          Chunks considered "visible to the model" (default: 3)
   --timeout <ms>         Per-URL fetch/render timeout in ms (default: 10000)
-  --mode <stock|chatgpt> Renderer mode (default: stock; see README)
+  --mode <stock|snippet|page_contents>
+                         Renderer mode (default: stock; see README).
+                         snippet = search-result representation (links as
+                         【n†text】); page_contents = fetched-page
+                         representation (anchor wrapper stripped).
   --count-mode <markdown|plain>  Word-counting mode for chunking (default: markdown)
   --hard-cap <n>         Hard per-chunk word ceiling; splits oversized paragraphs (default: none)
   --artifacts-dir <path> Store gzip'd raw HTML under this dir, keyed by sha256 (default: artifacts)

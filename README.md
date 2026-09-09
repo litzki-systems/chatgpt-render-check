@@ -20,13 +20,29 @@ measurements
 
 It is a **simulation**, not an inside view of ChatGPT. We do not have access to ChatGPT's internal retrieval implementation.
 
-The original renderer was built from a **secondary source**: a Peec AI infographic/control observation attributed to Metehan Yesilyurt, posted 2026-09-07. That observation suggested that `html2text` was the closest match among tested parser fingerprints, that common structural containers were removed before rendering, that the resulting text was divided into blocks of roughly 170 words, and eight further fingerprint markers (bullet, rule, table separator, heading, italic, image, link, form input/button — see `mode: 'chatgpt'` below). Those observations remain hypotheses, not a verified ChatGPT specification. They are deliberately exposed as configuration rather than treated as a specification.
+The original renderer was built from a **secondary source**: a Peec AI infographic/control observation attributed to Metehan Yesilyurt, posted 2026-09-07. That observation suggested that `html2text` was the closest match among tested parser fingerprints, that common structural containers were removed before rendering, that the resulting text was divided into blocks of roughly 170 words, and eight further fingerprint markers (bullet, rule, table separator, heading, italic, image, link, form input/button — see the renderer modes below). Those observations remain hypotheses, not a verified ChatGPT specification. They are deliberately exposed as configuration rather than treated as a specification.
+
+## Two representations of the same passage
+
+A follow-up report from the same source (part 2, 2026-09-09, also second-hand and also unverified here) describes ChatGPT holding **two different text representations of one passage**, and the renderer models both:
+
+| Mode | Represents | Links appear as |
+|---|---|---|
+| `stock` | neither; unmodified html2text baseline | `[text](url)` |
+| `snippet` | the search-result record (`snippet::parts`) | `【n†text】` |
+| `page_contents` | the fetched page the model reads (`page_contents`) | `text` |
+
+Seven of the eight fingerprint markers belong to the html2text step and are shared by both representations. Only the link differs: the report describes the `【n†...】` citation-anchor wrapper as present in the search-result record and stripped in the fetched-page record, leaving the anchor text as plain prose.
+
+The wrapper carries no surrounding whitespace, so removing it changes the character count but not the word count. One shared chunker is therefore correct for both representations, and `tests/render.test.mjs` asserts that chunk boundaries do not move when anchors are stripped. This is consistent with the report's observation that chunk order and count matched between the two records for all 76 pre-indexed pages it examined, though that consistency is not evidence that the reconstruction is correct.
+
+Note that the measurement chain (`chatgpt-render-benchmark`, `-measure`, `-dataset`) and the fidelity rig currently run on `stock`, not on either fingerprint mode. Existing benchmark figures therefore describe the `stock` reconstruction.
 
 No link to the primary post is recorded in this repository. Attribution above is stated as given; it has not been independently verified against a primary source, and no claim is made beyond "this is what the secondary source is reported to say."
 
 **Renderer fidelity (how closely the reconstruction matches real ChatGPT output) is open and unverified.** Two different, non-interchangeable tools exist:
 
-* `bin/chatgpt-render-fingerprint-conformance.mjs` checks whether `mode: 'chatgpt'` output matches **our own transcription** of the eight-feature list above, on a synthetic fixture. It reports `chatgpt` mode at 8/8 and `stock` mode at 4/8 — stock genuinely fails italic, image, link, and form-input/button, which is exactly the gap `mode: 'chatgpt'` was built to close. **This is a self-consistency check against our transcription of the secondary source's claims, not a comparison against real ChatGPT output** — no actual ChatGPT rendering is involved in this tool.
+* `bin/chatgpt-render-fingerprint-conformance.mjs` checks whether the fingerprint modes' output matches **our own transcription** of the eight-feature list above, on a synthetic fixture. It reports `snippet` and `page_contents` at 8/8 and `stock` at 4/8 — stock genuinely fails italic, image, link, and form-input/button, which is exactly the gap the fingerprint modes were built to close. The link feature is scored against the target for the representation each mode produces; the other seven use one shared pattern across both. **This is a self-consistency check against our transcription of the secondary source's claims, not a comparison against real ChatGPT output** — no actual ChatGPT rendering is involved in this tool.
 * `bin/chatgpt-render-fidelity.mjs` (see `docs/fidelity-protocol.md`) is the tool that compares reconstructed output against a **real observed ChatGPT sample**, when one is supplied. Only this second tool speaks to actual fidelity; its bundled fixtures are synthetic and exist solely to keep the rig itself exercised, not as fidelity evidence.
 
 Do not read the 8/8 conformance score as a fidelity number.
@@ -136,11 +152,12 @@ node bin/chatgpt-render-measure.mjs https://example.com/
 node bin/chatgpt-render-dataset.mjs --file observations.jsonl --out rendered.jsonl
 node bin/chatgpt-render-fingerprint-conformance.mjs
 node bin/chatgpt-render-meta-tags.mjs --file experiments/results/tranco-74V6X-render.jsonl
-npm run test:measure
-npm run test:render
+npm test
 ```
 
 See `docs/fidelity-protocol.md` for the renderer-fidelity test rig (`bin/chatgpt-render-fidelity.mjs`).
+
+See `docs/score-normalization.md` for the chunk-score rescaling described by the same source (`lib/normalize-scores.mjs`). The web case is reproduced to within 1.8e-7 on the one quoted example; the news case is **not** reproduced and is flagged as unconfirmed at the call site.
 
 ## Research boundaries
 

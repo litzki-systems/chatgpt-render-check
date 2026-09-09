@@ -20,8 +20,10 @@
     "chatgpt-search-normalize": "./scripts/chatgpt-search-normalize.mjs"
   },
   "scripts": {
+    "test": "node tests/measure.test.mjs && node tests/render.test.mjs && node tests/normalize-scores.test.mjs",
     "test:measure": "node tests/measure.test.mjs",
     "test:render": "node tests/render.test.mjs",
+    "test:normalize": "node tests/normalize-scores.test.mjs",
     "validate:observations": "node bin/chatgpt-render-observation-validate.mjs --file experiments/public-chatgpt-baseline/observations.jsonl",
     "analyze:observations": "node bin/chatgpt-render-observation-analysis.mjs --file experiments/public-chatgpt-baseline/joined.jsonl",
     "auth:chatgpt": "node scripts/chatgpt-search-auth.mjs",

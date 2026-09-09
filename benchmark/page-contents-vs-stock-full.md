@@ -47,6 +47,94 @@ reject this fetcher specifically. Full per-domain list with error category
 and timestamp: `benchmark/full-scan-cache.jsonl`, rows with
 `status: 'error'`.
 
+## Error-category analysis: not evenly distributed, but not a limitation on the 87% result
+
+The category counts above are far from even (`dns` alone is 44% of all
+failures), so the question is whether that imbalance reflects something
+that should qualify the boundary-shift result. It does not: the
+boundary-shift analysis runs only over the 502 domains that rendered
+successfully, and nothing below changes which domains that is. This
+section documents why the failures skew the way they do, for anyone
+auditing the coverage gap.
+
+### `dns` (219, 44% of failures): overwhelmingly zone-apex infrastructure domains, not broken websites
+
+Spot-checked via `getent hosts` (DNS lookup only, no HTTP fetch, no data
+written to any tracked file) on 7 domains from this category:
+`akamai.net`, `akamaiedge.net`, `cloudfront.net`, `gvt1.com`, `ytimg.com`,
+`root-servers.net` — none resolve at the bare apex; `facebook.com`
+(control) does. That is the general pattern across the category: reading
+down the full list of 219 `dns`-failed domains by name, the overwhelming
+majority are CDN edge nodes (`akamaiedge.net`, `edgekey.net`,
+`edgesuite.net`, `cloudfront.net`, `azurefd.net`, `msedge.net`,
+`bunnyinfra.net`), cloud/DNS-provider infrastructure
+(`trafficmanager.net`, `azure-dns.com`, `herokudns.com`, `nstld.com`,
+`impervadns.net` — a bot-protection *vendor's* own DNS infrastructure),
+ad-tech/analytics pixel domains (`demdex.net`, `omtrdc.net`, `2mdn.net`,
+`criteo.net`, `bidswitch.net`, `imrworldwide.com`, `go-mpulse.net`), and
+platform-internal asset/backend domains (`ytimg.com`, `twimg.com`,
+`ggpht.com`, `fbcdn.net`-adjacent, `steamstatic.com`,
+`ssl-images-amazon.com`, `nintendo.net`, `pvp.net`). A pattern match against
+~90 recognized infrastructure-name fragments (`akamai`, `cdn`, `msedge`,
+`azure`, `aws`, `dns`, known ad-tech/cloud vendor names, etc.) accounts for
+126/219 (58%) directly; manual review of the remaining 93 found the same
+pattern in effectively all of them — none identified as a genuinely broken
+consumer-facing website.
+
+This is expected for a Tranco-derived list: Tranco ranks by passive-DNS
+query volume, which counts every lookup for a CDN edge host or tracking
+pixel referenced across millions of pages, not just lookups for sites
+people navigate to directly. Most `dns` failures are therefore an artifact
+of the domain list's source, not of this project's fetch layer or of
+sites blocking it.
+
+**TLD is consistent with this**: `.net` is 12.9% of the full 1000-domain
+list but 32.9% of `dns` failures — a 2.55x relative risk, and `.net` is
+also overrepresented in `timeout` (1.86x) and `tls` (1.69x) failures. This
+matches: `.net` is the conventional TLD for exactly this kind of backend
+infrastructure (`akamai.net`, `cloudfront.net`, `trafficmanager.net`,
+`msedge.net`).
+
+### `http_403` (99, 20% of failures): not concentrated among the most prominent domains
+
+The natural hypothesis — that higher-traffic, more prominent sites run
+stronger bot mitigation — does not hold on this data. `http_403` domains
+skew toward *lower*-ranked domains, not higher:
+
+| | in category | baseline share |
+|---|---:|---:|
+| rank ≤ 100 | 3/99 (3%) | 10% |
+| rank ≤ 250 | 17/99 (17%) | 25% |
+| rank ≤ 500 | 33/99 (33%) | 50% |
+
+Median rank of an `http_403` domain is 651, not near the top. `.gov`
+(4.59x relative risk, n=5) and `.ai` (10.1x, n=3) are the only TLDs
+noticeably overrepresented, both on sample sizes too small to treat as
+more than a lead. No bot-protection vendor is identifiable from the data
+this project stores (domain, URL, HTTP status, error category, timestamp —
+no response headers), so any specific-vendor attribution here would be
+speculation, not a finding.
+
+### `robots_disallowed` (47, 9% of failures): concentrated at the top, and exactly where expected
+
+Unlike `http_403`, this category *is* concentrated among high-rank
+domains: 12/47 (26%) are rank ≤100, vs. a 10% baseline (2.55x). The
+domains are recognizable major platforms with well-known bot-facing
+robots.txt policies: `facebook.com` (rank 3), `instagram.com` (11),
+`twitter.com`/`x.com` (15, 50), `netflix.com` (41), `pinterest.com` (57),
+`chatgpt.com` (77), `baidu.com` (85), `reddit.com` (105), `imdb.com`
+(258), `reuters.com` (275). This is a declared, non-adversarial signal —
+this project's fetcher respects robots.txt (`lib/render.mjs
+isDisallowedByRobots`) — not a blocking mechanism, and its concentration
+among major social/media platforms is exactly what a robots.txt-respecting
+fetcher run against a global top-domains list should show.
+
+### `tls` (23, 5% of failures): `.ru` overrepresented, small sample
+
+`.ru` is 4.5% of the full list but 17.4% of `tls` failures (3.86x relative
+risk, n=4 — too small to generalize beyond noting it as a candidate
+pattern, not a conclusion).
+
 ## Boundary-shift result, full 502-domain population
 
 | | n | boundary_shift | cosmetic | identical | multi-chunk reassignment |

@@ -1,9 +1,9 @@
-# Notiz zu raw-observations.jsonl (Commit 301e330)
+Note on raw-observations.jsonl (Commit 301e330)
 
-Dieser Beobachtungslauf (92 Runs, 84 mit verwertbaren Quellen, 8 ohne Ergebnis durch vereinzelte Browser-Abstürze während des Laufs) wurde mit folgendem Stand erzeugt:
+This observation batch (92 runs, 84 with usable sources, 8 empty due to isolated browser crashes during the run) was produced against the following state:
 
-- Prompt-Katalog: v3 (30 Prompts, 3 Kategorien: informational, commercial, problem). Die News-Kategorie aus v4 ist NICHT enthalten.
-- `search_activated` war zum Zeitpunkt dieses Laufs im Runner-Code hart auf `true` gesetzt (Bugfix erst in Commit a86cbca eingespielt, danach). Der Wert in diesem Datensatz ist daher nicht verlässlich als tatsächlicher Beobachtungswert zu behandeln, sondern als Platzhalter.
-- Lief vollständig ohne ChatGPT-Anmeldung (öffentlicher, nicht eingeloggter Zugang).
+Prompt catalog: v3 (30 prompts, 3 categories: informational, commercial, problem). The News category from v4 is NOT included.
+search_activated was hardcoded to true in the runner at the time of this run (fix landed later in commit a86cbca). The value in this dataset should not be treated as a reliable observation, only as a placeholder.
+Ran entirely without a ChatGPT login (public, unauthenticated access).
 
-Für eine vollständige Auswertung inklusive News-Kategorie und einem verlässlichen `search_activated`-Wert ist ein neuer Lauf mit dem aktuellen Code (nach a86cbca) und dem v4-Katalog nötig.
+A full evaluation including the News category and a reliable search_activated value requires a new run on the current code (post a86cbca) with the v4 catalog.

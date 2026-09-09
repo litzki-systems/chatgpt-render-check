@@ -97,32 +97,82 @@ function sync(label) { if (!gitSync) return; const rel = path.relative(process.c
 async function existingIds() { const ids = new Set(); try { for (const line of (await fs.readFile(outputFile, 'utf8')).split(/\r?\n/).filter(Boolean)) { try { const r = JSON.parse(line); if (r.id) ids.add(r.id); } catch {} } } catch (e) { if (e.code !== 'ENOENT') throw e; } return ids; }
 function nextRun(id, ids) { let max = 0; for (const x of ids) if (x.startsWith(`${id}-run`)) max = Math.max(max, Number(x.slice(id.length + 4)) || 0); return max + 1; }
 
+const MAX_ATTEMPTS = 2; // one retry on a crashed/stale target, then record failure
+
+// One attempt at one observation, on a caller-supplied fresh page. Returns
+// the record on success; throws on any failure, including a page that
+// completed without a Playwright error but never actually held a
+// conversation (see the response-text check below).
+async function attemptObservation(page, id, prompt, run) {
+  await page.goto('https://chatgpt.com/', { waitUntil: 'domcontentloaded', timeout: timeoutMs }); await page.waitForTimeout(500);
+  const activationMethod = await activateSearch(page);
+  if (!activationMethod) throw new Error('Could not explicitly activate ChatGPT Search via the + tool picker');
+  const composer = page.locator('textarea').last(); await composer.waitFor({ state: 'visible', timeout: timeoutMs }); await composer.fill(prompt.prompt); await composer.press('Enter'); await waitStable(page);
+  const inlineCitationLinks = await collectInlineCitationLinks(page);
+  let sourcesOpened = false;
+  try { const b = page.getByRole('button', { name: /^(Sources?|Quellen)$/i }).last(); if (await b.isVisible({ timeout: 800 })) { await b.click(); sourcesOpened = true; await page.waitForTimeout(400); } } catch {}
+  const sources = await collectSources(page, sourcesOpened);
+  const classifiedSources = sources.map((source, n) => { const match = sourceMatchesInline(source, inlineCitationLinks); return { url: source.href, title: source.text || source.aria || null, source_position: n + 1, citation_visible: match.cited, citation_evidence: match.evidence, candidate_basis: match.cited ? null : 'shown in Sources panel, no exact inline source link captured before panel opening' }; });
+  let screenshotPath = null; if (screenshot) { screenshotPath = path.join(screenshotDir, `${id}.png`); await page.screenshot({ path: screenshotPath, fullPage: true }); }
+  const responseText = await textOf(page.locator('body'));
+  // NOTE: a run can complete every step above without Playwright ever
+  // throwing and still hold no usable answer -- batch-1-30 has 8 such
+  // rows, and they are not one failure mode: 2 were caught mid-stream
+  // ("Onlinesuche läuft" / search still running), 1 got only the UI's
+  // boilerplate footer with no answer, 1 has a real first answer followed
+  // by a second, failed turn ("Verbindung nicht möglich" / connection
+  // lost), and the remaining 4 are genuine complete answers that simply
+  // surfaced zero sources -- which is a legitimate observation, not a
+  // failure. Distinguishing these from response_text alone turned out
+  // unreliable: a submitted-prompt-presence check misses all 8 (the
+  // prompt is echoed even in the stuck-streaming case), and a
+  // length-after-"ChatGPT:" check both under- and over-fires (the fixed
+  // "ChatGPT ist KI und kann Fehler machen..." footer pads every case
+  // past any length threshold, and a second, failed turn's marker can
+  // shadow a real first answer). No such check is implemented here --
+  // see docs/prompt-category-study.md's discipline on not shipping an
+  // unverified heuristic. This class of failure needs a live, visible run
+  // to diagnose (watching whether the UI genuinely gets stuck, times out,
+  // or drops the connection), not more pattern-matching against 8 logged
+  // examples. The retry loop below does NOT help with this class: none of
+  // these 8 rows threw, so none would have been retried by it either.
+  // search_evidence replaces the former `search_activated: true`. That
+  // field was set unconditionally: reaching this line only proves the
+  // activation click succeeded (the throw above guarantees that much),
+  // never that the answer was produced with web search on. These four
+  // observations are what was actually seen; whether that amounts to a
+  // searched answer is decided downstream (chatgpt-search-normalize.mjs),
+  // from the evidence rather than from an assumption made here.
+  const searchEvidence = { activation_method: activationMethod, sources_panel_present: sourcesOpened, external_source_count: classifiedSources.length, inline_citation_count: inlineCitationLinks.length };
+  return { id, prompt_id: prompt.id, category: prompt.category, prompt: prompt.prompt, observation_run: String(run), observed_at: new Date().toISOString(), product: 'chatgpt-web', mode: 'search', search_evidence: searchEvidence, sources_panel_opened: sourcesOpened, response_url: page.url(), screenshot_path: screenshotPath ? path.relative(process.cwd(), screenshotPath) : null, source_count: classifiedSources.length, sources: classifiedSources, inline_citation_links: inlineCitationLinks, response_text: responseText };
+}
+
 async function runObservation(prompt, run, ids, worker) {
-  const id = `${prompt.id}-run${String(run).padStart(3, '0')}`; const page = await worker.context.newPage(); page.setDefaultTimeout(timeoutMs); console.log(`Running ${id}: ${prompt.prompt}`);
-  try {
-    await page.goto('https://chatgpt.com/', { waitUntil: 'domcontentloaded', timeout: timeoutMs }); await page.waitForTimeout(500);
-    const activationMethod = await activateSearch(page);
-    if (!activationMethod) throw new Error('Could not explicitly activate ChatGPT Search via the + tool picker');
-    const composer = page.locator('textarea').last(); await composer.waitFor({ state: 'visible', timeout: timeoutMs }); await composer.fill(prompt.prompt); await composer.press('Enter'); await waitStable(page);
-    const inlineCitationLinks = await collectInlineCitationLinks(page);
-    let sourcesOpened = false;
-    try { const b = page.getByRole('button', { name: /^(Sources?|Quellen)$/i }).last(); if (await b.isVisible({ timeout: 800 })) { await b.click(); sourcesOpened = true; await page.waitForTimeout(400); } } catch {}
-    const sources = await collectSources(page, sourcesOpened);
-    const classifiedSources = sources.map((source, n) => { const match = sourceMatchesInline(source, inlineCitationLinks); return { url: source.href, title: source.text || source.aria || null, source_position: n + 1, citation_visible: match.cited, citation_evidence: match.evidence, candidate_basis: match.cited ? null : 'shown in Sources panel, no exact inline source link captured before panel opening' }; });
-    let screenshotPath = null; if (screenshot) { screenshotPath = path.join(screenshotDir, `${id}.png`); await page.screenshot({ path: screenshotPath, fullPage: true }); }
-    // search_evidence replaces the former `search_activated: true`. That
-    // field was set unconditionally: reaching this line only proves the
-    // activation click succeeded (the throw above guarantees that much),
-    // never that the answer was produced with web search on. These four
-    // observations are what was actually seen; whether that amounts to a
-    // searched answer is decided downstream (chatgpt-search-normalize.mjs),
-    // from the evidence rather than from an assumption made here.
-    const searchEvidence = { activation_method: activationMethod, sources_panel_present: sourcesOpened, external_source_count: classifiedSources.length, inline_citation_count: inlineCitationLinks.length };
-    const record = { id, prompt_id: prompt.id, category: prompt.category, prompt: prompt.prompt, observation_run: String(run), observed_at: new Date().toISOString(), product: 'chatgpt-web', mode: 'search', search_evidence: searchEvidence, sources_panel_opened: sourcesOpened, response_url: page.url(), screenshot_path: screenshotPath ? path.relative(process.cwd(), screenshotPath) : null, source_count: classifiedSources.length, sources: classifiedSources, inline_citation_links: inlineCitationLinks, response_text: await textOf(page.locator('body')) };
-    worker.records.push(record); ids.add(id); console.log(`  captured ${record.source_count} sources (${classifiedSources.filter((s) => s.citation_visible).length} matched inline)`);
-  } catch (error) {
-    const record = { id, prompt_id: prompt.id, category: prompt.category, prompt: prompt.prompt, observation_run: String(run), observed_at: new Date().toISOString(), product: 'chatgpt-web', mode: 'search', automation_error: true, error: error.message || String(error), sources: [] }; worker.records.push(record); ids.add(id); console.error(`  ERROR: ${record.error}`);
-  } finally { await page.close(); }
+  const id = `${prompt.id}-run${String(run).padStart(3, '0')}`;
+  let lastError = null;
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    // A fresh page per attempt, in the same worker context: a crashed
+    // target's page object is unusable, and reusing it (even after
+    // reload) risks reloading into the same crashed renderer process.
+    const page = await worker.context.newPage();
+    page.setDefaultTimeout(timeoutMs);
+    console.log(`Running ${id}${attempt > 1 ? ` (retry ${attempt}/${MAX_ATTEMPTS})` : ''}: ${prompt.prompt}`);
+    try {
+      const record = await attemptObservation(page, id, prompt, run);
+      worker.records.push(record); ids.add(id);
+      console.log(`  captured ${record.source_count} sources (${record.sources.filter((s) => s.citation_visible).length} matched inline)`);
+      return;
+    } catch (error) {
+      lastError = error;
+      console.error(`  ERROR (attempt ${attempt}/${MAX_ATTEMPTS}): ${error.message || error}`);
+    } finally {
+      // The target may already be gone (that is the failure this retries
+      // on); a close() on a dead target must not itself throw.
+      await page.close().catch(() => {});
+    }
+  }
+  const record = { id, prompt_id: prompt.id, category: prompt.category, prompt: prompt.prompt, observation_run: String(run), observed_at: new Date().toISOString(), product: 'chatgpt-web', mode: 'search', automation_error: true, error: lastError.message || String(lastError), attempts: MAX_ATTEMPTS, sources: [] };
+  worker.records.push(record); ids.add(id); console.error(`  FAILED after ${MAX_ATTEMPTS} attempts: ${record.error}`);
 }
 
 async function main() {

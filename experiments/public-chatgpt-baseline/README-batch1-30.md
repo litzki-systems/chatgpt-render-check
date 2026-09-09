@@ -1,9 +1,20 @@
 # Note on raw-observations.jsonl (Commit 301e330)
 
-This observation batch (92 runs, 84 with usable sources, 8 empty due to isolated browser crashes during the run) was produced against the following state:
+**Correction:** this batch's quality was originally described here as "84 with usable sources, 8 empty due to isolated browser crashes." That understated the failure rate roughly ninefold and mischaracterized it as isolated. The actual breakdown of the 92 runs:
+
+| | Count |
+|---|---:|
+| `automation_error: true` (almost all `Target crashed`) | 75 |
+| Completed without a thrown error, but `source_count: 0` | 8 |
+| Produced at least one source | **9** |
+
+Only 9 of 92 runs produced any source data. The 75 crashes are the dominant outcome, not an isolated one, and this run's data is not usable as a citation dataset in its current form. This was found while investigating a crash-retry fix for `scripts/chatgpt-search-runner-v2.mjs` — see that commit's message for the full breakdown, including why the 8 non-crashed empty runs are not one failure mode (some are genuine zero-source answers, not failures) and why no automated fix was attempted for them.
+
+This batch was produced against the following state:
 
 - Prompt catalog: v3 (30 prompts, 3 categories: informational, commercial, problem). The News category from v4 is NOT included.
 - `search_activated` was hardcoded to `true` in the runner at the time of this run (fix landed later in commit a86cbca). The value in this dataset should not be treated as a reliable observation, only as a placeholder.
 - Ran entirely without a ChatGPT login (public, unauthenticated access).
+- Crash retry (see above) was not yet implemented at the time of this run.
 
-A full evaluation including the News category and a reliable `search_activated` value requires a new run on the current code (post a86cbca) with the v4 catalog.
+A full evaluation including the News category, a reliable `search_activated` value, and the crash retry requires a new run on the current code with the v4 catalog.

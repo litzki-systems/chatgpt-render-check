@@ -32,7 +32,7 @@ const fh = await fs.open(captureFile, 'a');
 console.log(`chatgpt-render-check / sse-capture: writing raw stream to ${captureFile}`);
 console.log('If this is the first run, sign in by hand in the browser window that opens.');
 
-const context = await chromium.launchPersistentContext(authDir, { headless: false });
+const context = await chromium.launchPersistentContext(authDir, { headless: false, channel: 'chrome' });
 const page = context.pages()[0] ?? (await context.newPage());
 
 let chunkCount = 0;

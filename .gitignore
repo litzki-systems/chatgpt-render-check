@@ -9,3 +9,7 @@ playwright/chrome-profile/
 playwright/observation-screenshots/
 .auth/
 captures/
+.DS_Store
+playwright/
+.DS_Store
+playwright/

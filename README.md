@@ -1,6 +1,6 @@
 # chatgpt-render-check
 
-This repository is an independent attempt to reproduce and verify how ChatGPT restructures a web page's text once that page has been selected as a retrieval source — chunk boundaries, text representation, citation-anchor handling. It was built in direct response to a Peec AI infographic/control observation attributed to Metehan Yesilyurt (no link to the original post is kept in this repository; see the attribution note below for why). Nobody here has access to ChatGPT's internal implementation, so everything below is a **simulation** built from that secondary source and tested against it, not a verified specification. A separate, smaller track attempted to observe real ChatGPT citation outcomes directly; it produced working code but is currently paused (see "What's in here" below).
+This repository is an independent attempt to reproduce and verify how ChatGPT restructures a web page's text once that page has been selected as a retrieval source — chunk boundaries, text representation, citation-anchor handling. It was built in direct response to Metehan Yesilyurt's (Peec AI) two-part "ChatGPT retrieval system LEAK" series on LinkedIn: [part 1](https://www.linkedin.com/posts/metehanyesilyurt_chatgpt-retrieval-system-leak-alert-ugcPost-7502755977935478784-xcpd/) (chunking/html2text observation) and [part 2](https://www.linkedin.com/posts/metehanyesilyurt_chatgpt-retrieval-system-leak-alert-part-ugcPost-7503484262952693760-SvQf/) (chunk scoring/normalization observation). Nobody here has access to ChatGPT's internal implementation, so everything below is a **simulation** built from that secondary source and tested against it, not a verified specification. A separate, smaller track attempted to observe real ChatGPT citation outcomes directly; it produced working code but is currently paused (see "What's in here" below).
 
 ## Start here
 
@@ -34,11 +34,11 @@ measurements
 
 It is a **simulation**, not an inside view of ChatGPT. We do not have access to ChatGPT's internal retrieval implementation.
 
-The original renderer was built from a **secondary source**: a Peec AI infographic/control observation attributed to Metehan Yesilyurt, posted 2026-09-07. That observation suggested that `html2text` was the closest match among tested parser fingerprints, that common structural containers were removed before rendering, that the resulting text was divided into blocks of roughly 170 words, and eight further fingerprint markers (bullet, rule, table separator, heading, italic, image, link, form input/button — see the renderer modes below). Those observations remain hypotheses, not a verified ChatGPT specification. They are deliberately exposed as configuration rather than treated as a specification.
+The original renderer was built from a **secondary source**: a Peec AI infographic/control observation attributed to Metehan Yesilyurt, posted 2026-09-07 ([part 1](https://www.linkedin.com/posts/metehanyesilyurt_chatgpt-retrieval-system-leak-alert-ugcPost-7502755977935478784-xcpd/)). That observation suggested that `html2text` was the closest match among tested parser fingerprints, that common structural containers were removed before rendering, that the resulting text was divided into blocks of roughly 170 words, and eight further fingerprint markers (bullet, rule, table separator, heading, italic, image, link, form input/button — see the renderer modes below). Those observations remain hypotheses, not a verified ChatGPT specification. They are deliberately exposed as configuration rather than treated as a specification.
 
 ## Two representations of the same passage
 
-A follow-up report from the same source (part 2, 2026-09-09, also second-hand and also unverified here) describes ChatGPT holding **two different text representations of one passage**, and the renderer models both:
+A follow-up report from the same source ([part 2](https://www.linkedin.com/posts/metehanyesilyurt_chatgpt-retrieval-system-leak-alert-part-ugcPost-7503484262952693760-SvQf/), 2026-09-09, also second-hand and also unverified here) describes ChatGPT holding **two different text representations of one passage**, and the renderer models both:
 
 | Mode | Represents | Links appear as |
 |---|---|---|
@@ -52,7 +52,7 @@ The wrapper carries no surrounding whitespace, so removing it changes the charac
 
 Note that the measurement chain (`chatgpt-render-benchmark`, `-measure`, `-dataset`) and the fidelity rig currently run on `stock`, not on either fingerprint mode. Existing benchmark figures therefore describe the `stock` reconstruction.
 
-No link to the primary post is recorded in this repository. Attribution above is stated as given; it has not been independently verified against a primary source, and no claim is made beyond "this is what the secondary source is reported to say."
+Links to both posts are given above (in "What this project is"). Attribution is stated as given in those posts; the posts' content has not been independently verified against ChatGPT's actual implementation, and no claim is made beyond "this is what the secondary source is reported to say."
 
 **Renderer fidelity (how closely the reconstruction matches real ChatGPT output) is open and unverified.** Two different, non-interchangeable tools exist:
 

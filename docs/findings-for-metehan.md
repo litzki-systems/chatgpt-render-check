@@ -17,6 +17,11 @@ while investigating (4); (7) explains why the companion retrieval-
 observation track (a separate piece of this project) is not being
 pursued further, and closes with an open suggestion for Metehan.
 
+Source posts: [part 1](https://www.linkedin.com/posts/metehanyesilyurt_chatgpt-retrieval-system-leak-alert-ugcPost-7502755977935478784-xcpd/)
+(chunking/html2text observation, referenced in findings 3–4, 6) and
+[part 2](https://www.linkedin.com/posts/metehanyesilyurt_chatgpt-retrieval-system-leak-alert-part-ugcPost-7503484262952693760-SvQf/)
+(chunk scoring/normalization observation, referenced in findings 1–2, 5).
+
 ## 1. The web-example multiplier "drift" resolves to one reading of the source, not the formula
 
 Source: `lib/normalize-scores.mjs`, `docs/score-normalization.md`,

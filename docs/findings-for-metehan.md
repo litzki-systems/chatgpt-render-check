@@ -7,6 +7,16 @@ kind — it records a project-scope decision that is meant to be shared with
 Metehan directly, not just kept as an internal note; see that section for
 why.
 
+In order: (1)–(2) check the two worked examples from the secondary source's
+own multiplier description against this project's reconstruction — one
+resolves, one doesn't; (3) confirms the two-representation renderer doesn't
+break chunk boundaries; (4) is the main result, run across the full
+1,000-domain benchmark population; (5) records a hard limit of the
+observation channel, not a gap in effort; (6) is a secondary effect found
+while investigating (4); (7) explains why the companion retrieval-
+observation track (a separate piece of this project) is not being
+pursued further, and closes with an open suggestion for Metehan.
+
 ## 1. The web-example multiplier "drift" resolves to one reading of the source, not the formula
 
 Source: `lib/normalize-scores.mjs`, `docs/score-normalization.md`,

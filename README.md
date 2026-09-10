@@ -1,6 +1,20 @@
 # chatgpt-render-check
 
-A reproducible simulation and measurement toolkit for studying observed AI retrieval rendering patterns.
+This repository is an independent attempt to reproduce and verify how ChatGPT restructures a web page's text once that page has been selected as a retrieval source — chunk boundaries, text representation, citation-anchor handling. It was built in direct response to a Peec AI infographic/control observation attributed to Metehan Yesilyurt (no link to the original post is kept in this repository; see the attribution note below for why). Nobody here has access to ChatGPT's internal implementation, so everything below is a **simulation** built from that secondary source and tested against it, not a verified specification. A separate, smaller track attempted to observe real ChatGPT citation outcomes directly; it produced working code but is currently paused (see "What's in here" below).
+
+## Start here
+
+**The best place to start is [`docs/findings-for-metehan.md`](docs/findings-for-metehan.md).** It's the primary deliverable of this project: a consolidated, numbered account of every finding, each traceable to a specific script and commit, closing with the reasoning behind pausing the retrieval-observation track and an open suggestion for Metehan.
+
+### The core result, in short
+
+Rendering the same page two different ways — as the fetched-page representation ChatGPT is reported to read (`page_contents`) versus a plain unmodified baseline (`stock`) — changes where chunk boundaries fall for most pages tested. Across the 502 domains that rendered successfully from the 1,000-domain Tranco-74V6X benchmark, 438 (87%) show at least one chunk-boundary shift between the two representations, and 371 (74%) show content genuinely reassigned between chunks, not just a word-count change within one chunk. The strongest predictor found isn't link *density* but simple link *presence*: pages with zero links rarely shift (7 of 50, 14%), while pages with even one link almost always do (73 of 74, 99%). Full breakdown, methodology, and caveats in `docs/findings-for-metehan.md`, section 4.
+
+## What's in here
+
+- **Renderer & normalization** — `lib/render.mjs`, `lib/normalize-scores.mjs`, `docs/score-normalization.md`. Reconstructs the three text representations (`stock`, `snippet`, `page_contents`) and the chunk-score rescaling described by the secondary source. This is the active, complete part of the project.
+- **Full benchmark** — `benchmark/`, `experiments/tranco-74V6X-top1000.csv`. The 1,000-domain Tranco population the core result above is measured against.
+- **Observation-runner track** — `scripts/chatgpt-search-runner-v2.mjs`, `experiments/public-chatgpt-baseline/`. Browser automation that records real, public ChatGPT Search citations for a fixed prompt set. It works (crash-retry fix included), but scaling it up further is **paused**: the question it targets — which domains get cited for which prompt type — is already answered at a scale this project can't approach by Peec AI's own ~30M-citation dataset. The full reasoning is in `docs/findings-for-metehan.md`, section 7; status notes are also left in place throughout `docs/observation-study.md`, `docs/public-experiment.md`, and `experiments/public-chatgpt-baseline/README.md`.
 
 ## What this project is
 

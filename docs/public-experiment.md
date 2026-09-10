@@ -1,5 +1,10 @@
 # Public experiment plan
 
+**Status: this plan describes the retrieval-observation track, which was
+built (see `scripts/chatgpt-search-runner-v2.mjs`) but deliberately not
+pursued at scale — see `docs/findings-for-metehan.md` (section 7). Recorded
+here as what was designed and why, not as an active plan.**
+
 ## Goal
 
 Build an independent, reproducible dataset connecting publicly observable ChatGPT Search citation outcomes with deterministic measurements of the cited pages.

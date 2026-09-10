@@ -1,5 +1,10 @@
 # Observation Study
 
+**Status: this protocol describes the retrieval-observation track, which
+was built (see `scripts/chatgpt-search-runner-v2.mjs`) but deliberately not
+pursued at scale — see `docs/findings-for-metehan.md` (section 7). Recorded
+here as what was designed and why, not as an active plan.**
+
 ## Purpose
 
 The public study measures a visible ChatGPT Search outcome and connects it to deterministic renderer measurements. The primary unit is a source URL observed within one response.

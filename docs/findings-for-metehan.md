@@ -1,9 +1,11 @@
 # Findings, consolidated
 
-Internal reference document. Facts and exact numbers only, each traceable
-to a specific script/commit in this repository. No claims beyond what is
-directly measured here. Not a message to anyone — communication about any
-of this happens outside this repository.
+Sections 1–6 are an internal reference record: facts and exact numbers
+only, each traceable to a specific script/commit in this repository, no
+claims beyond what is directly measured here. Section 7 is different in
+kind — it records a project-scope decision that is meant to be shared with
+Metehan directly, not just kept as an internal note; see that section for
+why.
 
 ## 1. The web-example multiplier "drift" resolves to one reading of the source, not the formula
 
@@ -137,3 +139,72 @@ All 7 are single-chunk in both modes (no multi-chunk reassignment):
 consistent with `page_contents`'s `[Input: ...]`/`[Button: ...]`
 placeholder text sometimes exceeding, sometimes falling short of, what
 `stock` renders for the same (often empty or JS-driven) form controls.
+
+## 7. Closing the retrieval-observation track — this is worth telling Metehan directly
+
+This project has two layers (see the main `README.md`): a **rendering
+layer** (findings 1–6 above — how a page's text and chunk structure change
+once it's reconstructed the way ChatGPT is reported to hold it) and a
+**retrieval-observation layer** (a browser-automation runner recording
+which domains get cited for a fixed prompt set, at small scale, without
+authentication). Both were built. Only the first is being carried forward
+from here.
+
+**Why.** The retrieval-observation layer was meant to answer "which domains
+get cited for which prompt type." That question is already answered, at a
+scale this project cannot approach, by Peec AI's own dataset — Metehan's
+employer has analyzed roughly **30 million citations** across ChatGPT,
+Google AI Mode, Gemini, and Perplexity (March 2026 snapshot), and
+comparable scale exists elsewhere (Profound, 680M+ citations; Semrush,
+230,000 prompts; Ahrefs and others). This project's observation runner,
+even with the crash-retry fix working, tops out around 40–90 unauthenticated
+runs per batch with a still-high failure rate (see
+`experiments/public-chatgpt-baseline/README-batch2-v3-retry-diagnostic.md`
+— 46/90 automation failures even after retry). No realistic amount of
+further work on that runner closes a gap measured in orders of magnitude
+against Peec AI's own numbers. It's a slightly self-deprecating point to
+put in writing, but it's the honest one: this repository's retrieval-
+observation approach cannot out-produce data his own company already has.
+
+**What's not happening as a result:** the v4 prompt catalog run (`experiments/public-chatgpt-baseline/prompts-study-v4.jsonl`), the
+prompt-category rendering study module
+(`bin/chatgpt-render-category-study.mjs`, `docs/prompt-category-study.md`),
+and any further scaling of `scripts/chatgpt-search-runner-v2.mjs`. All of
+it stays in the repository, documented and functional — it was valid work,
+and the auth-mac11 profile approach was confirmed technically workable —
+it's just not being pursued further right now, because doing so would be
+building a smaller, noisier version of something that already exists at
+scale.
+
+**What isn't touched by this decision:** findings 1–6 above are unaffected.
+They're about what happens to a page's content *after* it has already been
+selected as a source — chunk boundaries, score normalization, citation-
+anchor handling — which is a question none of the large citation-frequency
+studies (Peec AI's included, as far as this project can tell from what's
+public) are positioned to answer, because that data lives inside the
+rendering step, not in an aggregate citation count. That's this project's
+real, distinct contribution, and it's a complete deliverable as it stands.
+
+### A concrete, no-pressure suggestion
+
+The large citation studies establish *which* pages get cited. This
+project's renderer is built to answer a different question: what happens
+to a page's content mechanically once it's selected — where the chunk
+boundaries fall, how citation anchors are represented, how chunk scores get
+rescaled. Finding 4 above (87% of rendered pages show at least one
+chunk-boundary shift between representations, and link presence/absence —
+not density — is a near-binary predictor of that shift) is derived from
+*simulated* rendering, built from a secondary description of the pipeline,
+not from real captured data.
+
+If Peec AI has access to real SSE dumps from actual ChatGPT sessions — raw
+`snippet::scores` and `page_contents` records, not just aggregated citation
+counts — running a sample of those through this repository's renderer
+(`lib/render.mjs`, `lib/normalize-scores.mjs`) would be a genuine
+cross-validation that neither side can currently do alone: does the 87%
+boundary-shift finding, and the link-presence predictor behind it, hold up
+against real data, or is it an artifact of the simulation? That's a
+distinct question from anything in the large citation-frequency studies —
+none of them look inside the rendering step at all. This is an open
+suggestion, not a request; it only makes sense if Metehan already has that
+data on hand and finds the question interesting.

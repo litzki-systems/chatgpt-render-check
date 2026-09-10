@@ -172,6 +172,15 @@ A renderer measurement alone cannot establish retrieval probability, citation pr
 
 ## Roadmap
 
+**Status note:** Stage 1 is the project's active and complete focus.
+Stages 2–4 (public ground truth, comparative analysis, controlled
+intervention) describe the retrieval-observation track that was built —
+prompt catalogs, the search runner, the prompt-category study module — but
+deliberately not pursued at scale; see
+`docs/findings-for-metehan.md` (section 7) for why. The code for stages 2–4
+remains in the repository and works, it's just not being scaled up further
+right now.
+
 ### Stage 1. Renderer fidelity
 
 Keep the current reconstruction reproducible and document every hypothesis.

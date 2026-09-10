@@ -1,5 +1,11 @@
 # Public ChatGPT citation baseline
 
+**Status: this study was built and the runner works (see `browser-automation.md`,
+`README-batch1-30.md`, `README-batch2-v3-retry-diagnostic.md`) but is
+deliberately not being pursued at scale — see `docs/findings-for-metehan.md`
+(section 7) for why. What follows describes the design as built, not an
+active plan.**
+
 This experiment creates a reproducible dataset of publicly observable ChatGPT Search source and citation outcomes.
 
 ## Research question

@@ -1,4 +1,15 @@
-# Note on raw-observations.jsonl (Commit 301e330)
+# Note on raw-observations-batch1-v3-noretry.jsonl (Commit 301e330)
+
+This document covers **batch 1 only** (92 runs, v3 catalog, no crash retry). It
+was originally written against `raw-observations.jsonl` when that file held
+only this batch; a second, unrelated diagnostic batch was later appended to
+that same file under the same commit message by the runner's auto-sync
+(no per-run output separation, no catalog-version check). The two batches
+have since been split into separate files — this one is
+`raw-observations-batch1-v3-noretry.jsonl`; the second is
+`raw-observations-batch2-v3-retry-diagnostic.jsonl`, documented in
+`README-batch2-v3-retry-diagnostic.md`. `raw-observations.jsonl` is kept as
+the original combined file, superseded by the two split files above.
 
 **Correction:** this batch's quality was originally described here as "84 with usable sources, 8 empty due to isolated browser crashes." That understated the failure rate roughly ninefold and mischaracterized it as isolated. The actual breakdown of the 92 runs:
 

@@ -12,7 +12,16 @@ for (let i = 2; i < process.argv.length; i += 1) {
 }
 
 const promptsFile = path.resolve(args.get('prompts') ?? 'experiments/public-chatgpt-baseline/prompts-study-v3.jsonl');
-const outputFile = path.resolve(args.get('out') ?? 'experiments/public-chatgpt-baseline/raw-observations.jsonl');
+// Default output filename is derived from the prompt catalog and run date,
+// not a fixed "raw-observations.jsonl": a run against a different catalog
+// (or a diagnostic run on a different day) then lands in its own file
+// instead of silently appending to -- and auto-committing/pushing onto --
+// whatever an earlier, unrelated run already wrote there. Pass --out
+// explicitly to keep appending to a specific existing file across
+// multiple invocations of the same batch.
+const catalogTag = path.basename(promptsFile).replace(/^prompts-study-/, '').replace(/\.jsonl$/, '');
+const runDateTag = new Date().toISOString().slice(0, 10);
+const outputFile = path.resolve(args.get('out') ?? `experiments/public-chatgpt-baseline/raw-observations-${catalogTag}-${runDateTag}.jsonl`);
 const screenshotDir = path.resolve(args.get('screenshots') ?? 'playwright/observation-screenshots');
 const runs = Number(args.get('runs') ?? 3);
 const start = Number(args.get('start') ?? 1);
@@ -182,6 +191,6 @@ async function main() {
   async function worker(workerId) { const context = await chromium.launchPersistentContext(path.resolve(`${profileBase}-worker-${workerId}`), { channel: 'chrome', headless: false }); const workerState = { context, records }; try { while (cursor < jobs.length) { const job = jobs[cursor++]; await runObservation(job.prompt, job.run, ids, workerState); if (delayMs) await sleep(delayMs); } } finally { await context.close(); } }
   await Promise.all(Array.from({ length: Math.min(concurrency, jobs.length) }, (_, i) => worker(i + 1))); records.sort((a, b) => a.observed_at.localeCompare(b.observed_at));
   const existing = await fs.readFile(outputFile, 'utf8').catch(() => ''); const handle = await fs.open(outputFile, 'a'); try { const existingSet = new Set(existing.split(/\r?\n/).filter(Boolean).map((line) => { try { return JSON.parse(line).id; } catch { return null; } }).filter(Boolean)); for (const record of records) if (!existingSet.has(record.id)) await handle.write(`${JSON.stringify(record)}\n`); } finally { await handle.close(); }
-  if (gitSync && records.length) { sync(`batch ${start}-${start + prompts.length - 1}`); console.log(`synced ${records.length} raw observations to Git`); } console.log(`Finished ${jobs.length} observation runs with concurrency ${Math.min(concurrency, jobs.length)}.`);
+  if (gitSync && records.length) { sync(`${path.basename(outputFile)} batch ${start}-${start + prompts.length - 1}`); console.log(`synced ${records.length} raw observations to Git`); } console.log(`Finished ${jobs.length} observation runs with concurrency ${Math.min(concurrency, jobs.length)}.`);
 }
 main();

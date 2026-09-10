@@ -56,6 +56,18 @@ What the data does show directly:
 | Succeeded, `source_count > 0` | 32 |
 | Succeeded, `source_count: 0` (no error) | 12 |
 
+This is a real improvement over batch 1, not a separate, worse result: batch
+1 (no retry) had 75/92 (≈82%) failing with `automation_error`; batch 2 (with
+the retry) has 46/90 (≈51%) still failing even after a second attempt. The
+underlying crash rate was likely always this high — batch 1's original
+README undercounted it (see the correction in `README-batch1-30.md` /
+commit `0ce8fd7`) before the true 75/92 figure was established. What changed
+between the two batches is the retry fix, which recovers some fraction of
+crashes but still leaves a majority-adjacent failure rate; it did not make
+the underlying crash rate worse. 51% is still high enough that a page-load
+or context-level fix (not just a same-attempt retry) is likely needed before
+a real v4 run.
+
 **This corrects the figures given in the original task brief for this
 batch** ("46/90 hit at least one crash, 40 rescued, 6 failed permanently").
 The data shows 46/90 permanently failing even after the retry — not 6 — and

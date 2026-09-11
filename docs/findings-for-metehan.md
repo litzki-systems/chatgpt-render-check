@@ -15,7 +15,8 @@ break chunk boundaries; (4) is the main result, run across the full
 observation channel, not a gap in effort; (6) is a secondary effect found
 while investigating (4); (7) explains why the companion retrieval-
 observation track (a separate piece of this project) is not being
-pursued further, and closes with an open suggestion for Metehan.
+pursued further, and closes with an open research direction that Metehan
+can pursue independently if he finds it useful.
 
 Source posts: [part 1](https://www.linkedin.com/posts/metehanyesilyurt_chatgpt-retrieval-system-leak-alert-ugcPost-7502755977935478784-xcpd/)
 (chunking/html2text observation, referenced in findings 3–4, 6) and
@@ -155,7 +156,7 @@ consistent with `page_contents`'s `[Input: ...]`/`[Button: ...]`
 placeholder text sometimes exceeding, sometimes falling short of, what
 `stock` renders for the same (often empty or JS-driven) form controls.
 
-## 7. Closing the retrieval-observation track — this is worth telling Metehan directly
+## 7. Closing the retrieval-observation track
 
 This project has two layers (see the main `README.md`): a **rendering
 layer** (findings 1–6 above — how a page's text and chunk structure change
@@ -165,9 +166,11 @@ which domains get cited for a fixed prompt set, at small scale, without
 authentication). Both were built. Only the first is being carried forward
 from here.
 
-**Why.** The retrieval-observation layer was meant to answer "which domains
-get cited for which prompt type." That question is already answered, at a
-scale this project cannot approach, by Peec AI's own dataset — Metehan's
+### Why the retrieval-observation track stops
+
+The retrieval-observation layer was meant to answer "which domains get
+cited for which prompt type." That question is already answered, at a scale
+this project cannot approach, by Peec AI's own dataset — Metehan's
 employer has analyzed roughly **30 million citations** across ChatGPT,
 Google AI Mode, Gemini, and Perplexity (March 2026 snapshot), and
 comparable scale exists elsewhere (Profound, 680M+ citations; Semrush,
@@ -181,45 +184,47 @@ against Peec AI's own numbers. It's a slightly self-deprecating point to
 put in writing, but it's the honest one: this repository's retrieval-
 observation approach cannot out-produce data his own company already has.
 
-**What's not happening as a result:** the v4 prompt catalog run (`experiments/public-chatgpt-baseline/prompts-study-v4.jsonl`), the
-prompt-category rendering study module
+The v4 prompt catalog run (`experiments/public-chatgpt-baseline/prompts-study-v4.jsonl`), the prompt-category rendering study module
 (`bin/chatgpt-render-category-study.mjs`, `docs/prompt-category-study.md`),
-and any further scaling of `scripts/chatgpt-search-runner-v2.mjs`. All of
-it stays in the repository, documented and functional — it was valid work,
-and the auth-mac11 profile approach was confirmed technically workable —
-it's just not being pursued further right now, because doing so would be
-building a smaller, noisier version of something that already exists at
-scale.
+and any further scaling of `scripts/chatgpt-search-runner-v2.mjs` stay in
+the repository as documented, functional research history. They are not
+being scaled further.
 
-**What isn't touched by this decision:** findings 1–6 above are unaffected.
-They're about what happens to a page's content *after* it has already been
-selected as a source — chunk boundaries, score normalization, citation-
-anchor handling — which is a question none of the large citation-frequency
-studies (Peec AI's included, as far as this project can tell from what's
-public) are positioned to answer, because that data lives inside the
-rendering step, not in an aggregate citation count. That's this project's
-real, distinct contribution, and it's a complete deliverable as it stands.
+### What remains distinct
 
-### A concrete, no-pressure suggestion
+Findings 1–6 remain unaffected. They concern what happens to a page's
+content *after* it has already been selected as a source: chunk boundaries,
+score normalization, citation-anchor handling, and the rendering mechanics
+that the large citation-frequency datasets do not expose. That's the
+project's distinct contribution as currently supported by its evidence.
 
-The large citation studies establish *which* pages get cited. This
-project's renderer is built to answer a different question: what happens
-to a page's content mechanically once it's selected — where the chunk
-boundaries fall, how citation anchors are represented, how chunk scores get
-rescaled. Finding 4 above (87% of rendered pages show at least one
-chunk-boundary shift between representations, and link presence/absence —
-not density — is a near-binary predictor of that shift) is derived from
-*simulated* rendering, built from a secondary description of the pipeline,
-not from real captured data.
+### This repository is a research gift, with no return requested
 
-If Peec AI has access to real SSE dumps from actual ChatGPT sessions — raw
-`snippet::scores` and `page_contents` records, not just aggregated citation
-counts — running a sample of those through this repository's renderer
-(`lib/render.mjs`, `lib/normalize-scores.mjs`) would be a genuine
-cross-validation that neither side can currently do alone: does the 87%
-boundary-shift finding, and the link-presence predictor behind it, hold up
-against real data, or is it an artifact of the simulation? That's a
-distinct question from anything in the large citation-frequency studies —
-none of them look inside the rendering step at all. This is an open
-suggestion, not a request; it only makes sense if Metehan already has that
-data on hand and finds the question interesting.
+The repository is offered to Metehan as a standalone research gift. It
+carries **no request for SSE data, access, collaboration, feedback,
+attribution, reciprocal work, or any other return**.
+
+Everything needed to continue the research independently is already in the
+repository: the renderer, measurement code, benchmark, tests, methodology,
+results, and the documented evidence boundaries. Metehan can fork it, run
+it against his own data if he has data that makes the question testable, or
+ignore this line of research entirely. The project remains useful as a
+standalone reproducible artifact either way.
+
+### Optional independent validation
+
+The current simulation produces a specific open question: do the **87%
+boundary-shift finding** and the link-presence effect also appear in real
+ChatGPT retrieval records?
+
+A future researcher with access to real SSE captures could test that
+independently by comparing the captured `snippet::parts` and
+`page_contents` records against the renderer in this repository. The
+repository contains the code required for that comparison. No data needs
+to leave the researcher's environment, and no response or collaboration is
+expected from the repository author.
+
+That validation would establish whether the observed boundary shift and
+link-presence effect survive contact with real captures or instead reflect
+an artifact of the simulation. It remains an open research question, not a
+request for assistance.

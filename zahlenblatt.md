@@ -45,22 +45,22 @@ Nachrechnen: `python3 -c "import json;r=[json.loads(l) for l in open('benchmark/
 
 | | |
 |---|---|
-| **Wert** | 437 / 474 = **92,2 %** nach Ausschluss von 28 Leer-Renderings |
+| **Wert** | 438 / 475 = **92,2 %** nach Ausschluss von 27 Leer-Renderings (Multi-Chunk entsprechend 371 / 475 = **78,1 %**) |
 | **Rohdaten** | `benchmark/full-scan-cache.jsonl` + `benchmark/full-comparison.jsonl` |
-| **Commit / Datum** | `a6f18c9`, 2026-09-09 |
-| **Stichprobe** | n = 474 |
-| **Rechenweg** | 28 der 502 Domains haben `stock.total_chunks == 0` und `char_length == 1` — sie sind faktisch leer (`dzen.ru`, `tiktok.com`, `roblox.com`, `spotify.com`, `msn.com`, `yandex.ru` u. a.), rutschen aber durch den Filter `char_length > 0` des Auswertungsskripts. 27 davon zählen als „identical" und drücken die Quote. Ohne sie: 437 Boundary Shifts auf 474 Domains. |
-| **Nachrechnen** | `python3 -c "import json;c={json.loads(l)['domain']:json.loads(l) for l in open('benchmark/full-scan-cache.jsonl')};z={d for d,r in c.items() if r['status']=='ok' and r['stock'].get('total_chunks')==0};k=[json.loads(l) for l in open('benchmark/full-comparison.jsonl') if json.loads(l)['domain'] not in z];b=sum(1 for x in k if x['category']=='boundary_shift');print(len(z),b,len(k),round(100*b/len(k),1))"` |
+| **Commit / Datum** | `a6f18c9`, 2026-09-09; Kohorte im Auswertungsskript ergänzt 2026-09-26 |
+| **Stichprobe** | n = 475 |
+| **Rechenweg** | 27 der 502 Domains haben in **beiden** Modi `total_chunks == 0` und `char_length == 1` — faktisch leer (`dzen.ru`, `tiktok.com`, `roblox.com`, `spotify.com`, `msn.com`, `yandex.ru` u. a.), rutschen aber durch den Filter `char_length > 0`. Alle 27 zählen als „identical" und drücken die Quote. Ohne sie: 438 Boundary Shifts auf 475 Domains. **Nicht** ausgeschlossen werden die zwei Domains, die nur in *einem* Modus leer rendern — `agoda.com` (stock 1 Zeichen / 0 Chunks, `page_contents` 249 Zeichen / 1 Chunk) und `youku.com` (umgekehrt) —, denn dass ein Modus Text erzeugt und der andere nicht, ist ein Befund und keine fehlende Messung. |
+| **Nachrechnen** | `node benchmark/03-full-width-diff.mjs 2>/dev/null \| python3 -c "import json,sys;r=json.load(sys.stdin);print(r['overall']);print(r['non_empty_cohort'])"` |
 
 **Bestätigt:** ja. Gleichzeitig ein **Widerspruch im Repo** — siehe W1.
-Für einen Text: 87 % ist die konservative, veröffentlichte Zahl; 92 % die
-bereinigte. Nicht beide gleichzeitig behaupten.
+Für einen Text: 87 % ist die konservative Zahl über die volle ok-Population,
+92 % die über die nicht-leere Kohorte. Nicht beide gleichzeitig behaupten.
 
 ## 3. Inhalt wandert wirklich zwischen Chunks: 371 von 502 (73,9 %)
 
 | | |
 |---|---|
-| **Wert** | 371 / 502 = **73,9 %** mit `multi_chunk_reassignment` (bereinigt: 371 / 474 = 78,3 %) |
+| **Wert** | 371 / 502 = **73,9 %** mit `multi_chunk_reassignment` (bereinigte Kohorte: 371 / 475 = 78,1 %) |
 | **Rohdaten** | `benchmark/full-comparison.jsonl`, Feld `multi_chunk_reassignment` |
 | **Commit / Datum** | `a6f18c9`, 2026-09-09 |
 | **Stichprobe** | n = 502 |
@@ -261,12 +261,14 @@ Einschränkungen:
 `docs/data-quality-audit.md` (Commit `b05ea4c`) definiert „Empty render" als
 „zero words" und setzt die nutzbare Population ausdrücklich auf **539, nicht
 572**. Das Boundary-Shift-Skript `benchmark/03-full-width-diff.mjs` filtert
-dagegen auf `stock.char_length > 0` und lässt damit **28 Domains** mit
-`total_chunks == 0` und `char_length == 1` durch. 27 davon zählen als
+dagegen auf `stock.char_length > 0` und lässt damit **27 Domains** durch, die in
+beiden Modi `total_chunks == 0` und `char_length == 1` haben. Alle 27 zählen als
 „identical". Folge: die publizierte Quote 87 % ist zu niedrig; nach der eigenen
-Definition des Repos wären es **92,2 %** (437/474). Betrifft
-`docs/findings-for-metehan.md` Abschnitt 4 und
-`benchmark/page-contents-vs-stock-full.md`.
+Definition des Repos sind es **92,2 %** (438/475).
+**Am 2026-09-26 korrigiert:** `benchmark/03-full-width-diff.mjs` gibt jetzt
+zusätzlich `non_empty_cohort` aus, `docs/findings-for-metehan.md` Abschnitt 4,
+`benchmark/page-contents-vs-stock-full.md` und `README.md` nennen beide Zahlen.
+Keine Zeile aus `full-comparison.jsonl` entfernt.
 
 **W2 — Der 99-%-Wert beim Link-Prädiktor ist falsch (richtig: 97 %).**
 Beide Dokumente (`docs/findings-for-metehan.md` Abschnitt 4 und
@@ -276,6 +278,8 @@ Beide Dokumente (`docs/findings-for-metehan.md` Abschnitt 4 und
 Q1-Obergrenze, Kategorie `cosmetic`). Mit ihr: **75 Domains, 73 Shifts =
 97,3 %**; die zweite Nicht-Shift-Domain ist `cloudflareinsights.com`. Die
 99 % entstehen nur, wenn man die Grenzdomain stillschweigend fallen lässt.
+**Am 2026-09-26 in allen drei Dateien korrigiert** (75 | 73 (97 %)), Split jetzt
+als `q1_zero_vs_nonzero_links` aus dem Skript reproduzierbar.
 
 **W3 — „Wortzahl ändert sich nicht" gilt nur für die Ankerhülle, nicht für den
 Moduswechsel.** `docs/findings-for-metehan.md` Abschnitt 3 ist für sich korrekt

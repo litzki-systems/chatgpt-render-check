@@ -20,6 +20,7 @@ function arraysEqual(a, b) {
 
 const rows = (await fs.readFile(FULL_CACHE, 'utf8')).split('\n').filter(Boolean).map(l => JSON.parse(l));
 const ok = rows.filter(r => r.status === 'ok' && r.stock.char_length > 0);
+const byDomain = new Map(ok.map(r => [r.domain, r]));
 
 const comparisons = ok.map(r => {
   const { stock, page_contents } = r;
@@ -76,6 +77,36 @@ const report = {
   total_ok_domains: n,
   overall: summarize(comparisons),
   by_link_density_quartile: Object.fromEntries(Object.entries(quartiles).map(([k, v]) => [k, summarize(v)])),
+};
+
+// Non-empty cohort (correction, 2026-09-26). The `ok && char_length > 0` filter
+// above is weaker than this project's own cohort definition in
+// docs/data-quality-audit.md, which excludes a rendering of zero WORDS as an
+// "empty render". 28 rows pass the character filter while producing zero chunks
+// (char_length === 1, total_chunks === 0) — genuinely empty renderings that
+// nonetheless sit in the denominator, 27 of them counted as `identical`. They
+// are kept in full-comparison.jsonl (they are real measurements of real fetches,
+// nothing is discarded), but a boundary-shift rate stated over them understates
+// the effect. Both figures are reported so either can be cited knowingly.
+const emptyRender = c => {
+  const row = byDomain.get(c.domain);
+  return row ? row.stock.total_chunks === 0 && row.page_contents.total_chunks === 0 : false;
+};
+const nonEmpty = comparisons.filter(c => !emptyRender(c));
+report.non_empty_cohort = {
+  ...summarize(nonEmpty),
+  excluded_empty_renders: comparisons.length - nonEmpty.length,
+  note: 'zero-chunk renderings excluded, matching docs/data-quality-audit.md',
+};
+
+// Zero vs. nonzero links inside the lowest density quartile. Stated explicitly
+// because the split is the actual finding (presence, not density) and because
+// the boundary domain must be counted somewhere: adobe.io sits exactly on the
+// Q1 upper bound and belongs to the nonzero group.
+const q1 = quartiles.q1_lowest;
+report.q1_zero_vs_nonzero_links = {
+  exactly_zero_links: summarize(q1.filter(c => c.link_count === 0)),
+  nonzero_links: summarize(q1.filter(c => c.link_count > 0)),
 };
 
 // Form-placeholder effect: boundary shift with zero links (link_density === 0).

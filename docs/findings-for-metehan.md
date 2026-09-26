@@ -104,6 +104,29 @@ single-chunk word-count change). 25/502 (5%) differ only in character
 count with identical chunk boundaries. 39/502 (8%) are identical in both
 respects.
 
+**Correction, 2026-09-26 — 87% is a floor, not the cleanest figure.** The
+502-domain population is defined by `status === 'ok' && stock.char_length > 0`,
+which is weaker than this project's own cohort definition in
+`docs/data-quality-audit.md`: that document excludes a rendering of zero
+*words* as an "empty render". 27 of the 502 rows render to zero chunks in
+**both** modes (`char_length === 1`, `total_chunks === 0`) — `dzen.ru`,
+`tiktok.com`, `roblox.com`, `spotify.com`, `msn.com`, `yandex.ru` and 21
+others. There is nothing to compare on those pages, yet they sit in the
+denominator, and all 27 count as `identical`. On the 475 domains that render
+non-empty in at least one mode, the figures are **438/475 (92%)** boundary
+shift and **371/475 (78%)** multi-chunk reassignment; `cosmetic` stays 25 and
+`identical` drops to 12. Both numbers are now emitted by
+`benchmark/03-full-width-diff.mjs` (`overall` and `non_empty_cohort`), so
+either can be cited knowingly. The 27 rows are **not** deleted from
+`full-comparison.jsonl` — they are real measurements of real fetches.
+
+Two domains render empty in exactly one mode and are deliberately kept in the
+cohort, because a mode producing text where the other produces none is a
+finding rather than a missing measurement: `agoda.com` (stock 1 character /
+0 chunks, `page_contents` 249 characters / 1 chunk — its `[Input: …]`
+placeholders are the only text, see finding 6) and `youku.com` (the reverse:
+stock 241 characters, `page_contents` empty).
+
 The predictor is closer to binary than gradual. Splitting the lowest
 link-density quartile (125 domains, `<a href>` count / stock-rendered
 character length ≤0.00516) at exactly zero links:
@@ -111,11 +134,17 @@ character length ≤0.00516) at exactly zero links:
 | | n | boundary-shift |
 |---|---:|---:|
 | Exactly 0 links | 50 | 7 (14%) |
-| >0 but ≤0.00516 density | 74 | 73 (99%) |
+| >0 but ≤0.00516 density | 75 | 73 (97%) |
 
-A single link is associated with near-certain (99%) boundary shift on this
+A single link is associated with near-certain (97%) boundary shift on this
 population; the presence/absence of any link matters far more than its
-density.
+density. The two nonzero-link exceptions are `adobe.io` (rank 175, density
+0.005160684963640629 — exactly the Q1 upper bound) and
+`cloudflareinsights.com`, both `cosmetic`. An earlier version of this table
+stated `74 | 73 (99%)`, which dropped `adobe.io` and left the two halves
+summing to 124 against a stated quartile size of 125; the split is now
+reproducible from `q1_zero_vs_nonzero_links` in
+`benchmark/03-full-width-diff.mjs`.
 
 ## 5. Structural limit: pre-indexed vs. fresh fetch is not reachable with this method
 
@@ -213,9 +242,10 @@ standalone reproducible artifact either way.
 
 ### Optional independent validation
 
-The current simulation produces a specific open question: do the **87%
-boundary-shift finding** and the link-presence effect also appear in real
-ChatGPT retrieval records?
+The current simulation produces a specific open question: do the
+**boundary-shift finding** (87% of the full ok population, 92% of the
+non-empty cohort — see finding 4) and the link-presence effect also appear in
+real ChatGPT retrieval records?
 
 A future researcher with access to real SSE captures could test that
 independently by comparing the captured `snippet::parts` and

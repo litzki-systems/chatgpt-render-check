@@ -47,7 +47,7 @@ reject this fetcher specifically. Full per-domain list with error category
 and timestamp: `benchmark/full-scan-cache.jsonl`, rows with
 `status: 'error'`.
 
-## Error-category analysis: not evenly distributed, but not a limitation on the 87% result
+## Error-category analysis: not evenly distributed, but not a limitation on the boundary-shift result
 
 The category counts above are far from even (`dns` alone is 44% of all
 failures), so the question is whether that imbalance reflects something
@@ -140,6 +140,26 @@ pattern, not a conclusion).
 | | n | boundary_shift | cosmetic | identical | multi-chunk reassignment |
 |---|---:|---:|---:|---:|---:|
 | **Overall** | 502 | 438 (87%) | 25 (5%) | 39 (8%) | 371 (74%) |
+| **Non-empty cohort** | 475 | 438 (92%) | 25 (5%) | 12 (3%) | 371 (78%) |
+
+**Which row to cite (correction, 2026-09-26).** The `Overall` row's population
+is defined by `status === 'ok' && stock.char_length > 0`. That filter is weaker
+than this project's own cohort definition in `docs/data-quality-audit.md`,
+which excludes a rendering of zero *words* as an "empty render": 27 of the 502
+rows produce zero chunks in **both** modes (`char_length === 1`,
+`total_chunks === 0`) — `dzen.ru`, `tiktok.com`, `roblox.com`, `spotify.com`,
+`msn.com`, `yandex.ru` and 21 others. Nothing can shift on a page with no
+chunks, but those rows still occupy the denominator and all 27 land in
+`identical`. The `Non-empty cohort` row removes exactly them. Both rows come
+from `03-full-width-diff.mjs` (`overall` and `non_empty_cohort`); the 27 rows
+stay in `full-comparison.jsonl`, since they are real measurements of real
+fetches.
+
+Two domains render empty in exactly one mode and are kept in both rows on
+purpose — one mode yielding text where the other yields none is a result, not
+a missing measurement: `agoda.com` (stock 1 char / 0 chunks, `page_contents`
+249 chars / 1 chunk, driven entirely by `[Input: …]` placeholders) and
+`youku.com` (stock 241 chars, `page_contents` empty).
 
 By link-density quartile (each quartile = 25% of the 502 domains, ranked by
 `<a href>` count / stock-rendered character length):
@@ -164,22 +184,30 @@ The reason is visible in Q1 itself. It is not uniformly zero-density: only
 | | n | boundary_shift | cosmetic | identical |
 |---|---:|---:|---:|---:|
 | Exactly zero `<a href>` count | 50 | 7 (14%) | 6 (12%) | 37 (74%) |
-| Nonzero but low density (rest of Q1) | 74 | 73 (99%) | 1 | 0 |
+| Nonzero but low density (rest of Q1) | 75 | 73 (97%) | 2 | 0 |
+
+The two nonzero-link exceptions are `adobe.io` (rank 175, density
+0.005160684963640629 — exactly the Q1 upper bound) and
+`cloudflareinsights.com`, both `cosmetic`. An earlier version of this table
+read `74 | 73 (99%) | 1 | 0`, which dropped `adobe.io` and left the two halves
+summing to 124 against a stated quartile size of 125. The split is now emitted
+as `q1_zero_vs_nonzero_links` by `03-full-width-diff.mjs`.
 
 **The predictor is not link density as a graded quantity — it is closer to
 binary: whether the page has any links (or images, or non-empty form
 controls) at all.** A single link is enough, on this data, to make a
-boundary shift near-certain (99% at the low end of nonzero density). The
+boundary shift near-certain (97% at the low end of nonzero density). The
 dry run's bottom-quartile sample happened to be drawn almost entirely from
 the exactly-zero group (18 of 20 domains had density 0.0 — see
 `dry-run/sample.json`), which is why it looked like a smooth quartile
 gradient rather than the sharp zero/nonzero split the full population
 shows.
 
-74% of the full ok population (371/502) shows `multi_chunk_reassignment` —
-a chunk boundary moving where at least one of the two modes produces more
-than one chunk, i.e. content genuinely reassigned between chunks, not just
-a single-chunk word-count change.
+74% of the full ok population (371/502), and 78% of the non-empty cohort
+(371/475), shows `multi_chunk_reassignment` — a chunk boundary moving where at
+least one of the two modes produces more than one chunk, i.e. content
+genuinely reassigned between chunks, not just a single-chunk word-count
+change.
 
 ## The form-placeholder effect (dry-run side finding), full width
 

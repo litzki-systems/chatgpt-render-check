@@ -25,65 +25,107 @@ Zwei Vorbemerkungen, die jede Zahl unten mittragen muss:
 
 ---
 
-## 1. Boundary Shift: 438 von 502 Domains (87,2 %)
+## 1. Boundary Shift: 365 von 502 Domains (72,7 %)
 
 | | |
 |---|---|
-| **Wert** | 438 / 502 = **87,2 %** der erfolgreich gerenderten Domains verschieben mindestens eine Chunk-Grenze zwischen `stock` und `page_contents` |
+| **Wert** | 365 / 502 = **72,7 %** der erfolgreich gerenderten Domains verschieben mindestens eine **innere** Chunk-Grenze zwischen `stock` und `page_contents` |
 | **Rohdaten** | `benchmark/full-comparison.jsonl` (502 Zeilen, je eine Domain) |
-| **Commit / Datum** | `a6f18c9`, 2026-09-09; Fetch-Zeitstempel im Header von `benchmark/page-contents-benchmark.jsonl`: `2026-09-09T18:39:32Z` |
+| **Commit / Datum** | `a6f18c9`, 2026-09-09; Definition korrigiert 2026-09-27; Fetch-Zeitstempel im Header von `benchmark/page-contents-benchmark.jsonl`: `2026-09-09T18:39:32Z` |
 | **Stichprobe** | n = 502 (von 1000 Tranco-74V6X-Domains; 498 dauerhaft nicht abrufbar) |
-| **Rechenweg** | Anteil der Zeilen mit `category == "boundary_shift"`, d. h. `boundaries_markdown` von `stock` ≠ das von `page_contents` (Arrays kumulierter Wort-Offsets, elementweise verglichen). |
+| **Rechenweg** | Anteil der Zeilen mit `category == "boundary_shift"`, d. h. `boundaries_markdown.slice(0,-1)` von `stock` ≠ das von `page_contents` (kumulierte Wort-Offsets **ohne** den letzten Eintrag, elementweise verglichen). |
 | **Nachrechnen** | `python3 -c "import json;r=[json.loads(l) for l in open('benchmark/full-comparison.jsonl')];b=sum(1 for x in r if x['category']=='boundary_shift');print(b,len(r),round(100*b/len(r),2))"` |
 
-**Bestätigt:** ja, exakt reproduziert (438 / 502 / 87,25 %).
-**Nebenbefund:** `boundary_shift_markdown` und `boundary_shift_plain` stimmen
-in **allen 502** Zeilen überein — die Zahl hängt nicht am Wortzählmodus.
-Nachrechnen: `python3 -c "import json;r=[json.loads(l) for l in open('benchmark/full-comparison.jsonl')];print(sum(1 for x in r if x['boundary_shift_markdown']!=x['boundary_shift_plain']))"` → `0`.
+**Korrigiert am 2026-09-27 (vorher 438 / 502 / 87,2 %):** der letzte Eintrag von
+`boundaries_*` ist die **Gesamtwortzahl** der Seite, keine Grenze zwischen zwei
+Chunks (`cumulativeWordOffsets`, `benchmark/01-fetch-remaining.mjs:51`; von
+`02-build-full-benchmark.mjs:89` selbst als `total_words_markdown` verwendet).
+Der Vergleich der vollen Arrays zählte deshalb eine reine Wortzahl-Änderung als
+Grenzverschiebung — auch auf Seiten mit nur einem Chunk, wo es überhaupt keine
+innere Grenze gibt. 65 der 438 waren beidseitig einchunkig. 73 Zeilen wechseln
+nach `cosmetic` und werden als `total_words_shift_only` getrennt gezählt. Siehe W3.
 
-## 2. Die 87 % sind eine Untergrenze: bereinigt 92,2 %
+**Nebenbefund (ebenfalls korrigiert):** `boundary_shift_markdown` und
+`boundary_shift_plain` weichen jetzt in **5 von 502** Zeilen voneinander ab
+(`qq.com`, `snapchat.com`, `vercel.app` nur markdown; `achmea.nl`,
+`mobolize.com` nur plain) — vorher in keiner. Die Zahl hängt also schwach am
+Wortzählmodus; der alte Befund „hängt nicht am Wortzählmodus" galt nur, weil die
+Gesamtwortzahl beide Arrays gleichzeitig kippte.
+Nachrechnen: `python3 -c "import json;r=[json.loads(l) for l in open('benchmark/full-comparison.jsonl')];print(sum(1 for x in r if x['boundary_shift_markdown']!=x['boundary_shift_plain']))"` → `5`.
+
+## 1b. Die tragfähigste Fassung: 96,5 % / 97,1 % unter mehrchunkigen Seiten
 
 | | |
 |---|---|
-| **Wert** | 438 / 475 = **92,2 %** nach Ausschluss von 27 Leer-Renderings (Multi-Chunk entsprechend 371 / 475 = **78,1 %**) |
+| **Wert** | Unter Domains mit > 1 Chunk in mindestens einer Darstellung: `markdown` **363 / 376 = 96,5 %**, `plain` **362 / 373 = 97,1 %** |
+| **Rohdaten** | `benchmark/full-comparison.jsonl`, Felder `stock_chunks`, `page_contents_chunks`, `stock_chunks_plain`, `page_contents_chunks_plain`, `boundary_shift_markdown`, `boundary_shift_plain` |
+| **Commit / Datum** | 2026-09-27 |
+| **Stichprobe** | n = 376 (markdown) bzw. 373 (plain) |
+| **Rechenweg** | Nenner = mindestens eine Darstellung > 1 Chunk; Zähler = innere Grenzen abweichend im jeweiligen Zählmodus. Für die volle ok-Population und die nicht-leere Kohorte identisch, weil ein Null-Chunk-Rendering nie mehrchunkig ist. |
+| **Nachrechnen** | `node benchmark/03-full-width-diff.mjs 2>/dev/null \| python3 -c "import json,sys;print(json.load(sys.stdin)['inner_shift_among_multi_chunk'])"` |
+
+**Warum diese Zahl statt 72,7 %:** eine Seite, die in einen einzigen Chunk
+passt, kann den Effekt gar nicht zeigen — 22,4 % der Seiten bleiben unter 170
+Wörtern (Abschnitt 9). Die unbedingte Quote mischt also zwei verschiedene
+Dinge. Bedingt formuliert ist die Aussage stärker als die alten 92 %: *sobald
+eine Seite überhaupt gechunkt wird, sind sich die beiden Darstellungen fast nie
+einig, wo geschnitten wird.*
+
+## 2. Die Quote ist eine Untergrenze: bereinigt 76,8 %
+
+| | |
+|---|---|
+| **Wert** | 365 / 475 = **76,8 %** nach Ausschluss von 27 Leer-Renderings (`multi_chunk_reassignment` deckungsgleich: 365 / 475) |
 | **Rohdaten** | `benchmark/full-scan-cache.jsonl` + `benchmark/full-comparison.jsonl` |
-| **Commit / Datum** | `a6f18c9`, 2026-09-09; Kohorte im Auswertungsskript ergänzt 2026-09-26 |
+| **Commit / Datum** | `a6f18c9`, 2026-09-09; Kohorte im Auswertungsskript ergänzt 2026-09-26; Grenzdefinition korrigiert 2026-09-27 |
 | **Stichprobe** | n = 475 |
-| **Rechenweg** | 27 der 502 Domains haben in **beiden** Modi `total_chunks == 0` und `char_length == 1` — faktisch leer (`dzen.ru`, `tiktok.com`, `roblox.com`, `spotify.com`, `msn.com`, `yandex.ru` u. a.), rutschen aber durch den Filter `char_length > 0`. Alle 27 zählen als „identical" und drücken die Quote. Ohne sie: 438 Boundary Shifts auf 475 Domains. **Nicht** ausgeschlossen werden die zwei Domains, die nur in *einem* Modus leer rendern — `agoda.com` (stock 1 Zeichen / 0 Chunks, `page_contents` 249 Zeichen / 1 Chunk) und `youku.com` (umgekehrt) —, denn dass ein Modus Text erzeugt und der andere nicht, ist ein Befund und keine fehlende Messung. |
+| **Rechenweg** | 27 der 502 Domains haben in **beiden** Modi `total_chunks == 0` und `char_length == 1` — faktisch leer (`dzen.ru`, `tiktok.com`, `roblox.com`, `spotify.com`, `msn.com`, `yandex.ru` u. a.), rutschen aber durch den Filter `char_length > 0`. Alle 27 zählen als „identical" und drücken die Quote. Ohne sie: 365 Boundary Shifts auf 475 Domains (vor der Korrektur der Grenzdefinition vom 2026-09-27: 438). **Nicht** ausgeschlossen werden die zwei Domains, die nur in *einem* Modus leer rendern — `agoda.com` (stock 1 Zeichen / 0 Chunks, `page_contents` 249 Zeichen / 1 Chunk) und `youku.com` (umgekehrt) —, denn dass ein Modus Text erzeugt und der andere nicht, ist ein Befund und keine fehlende Messung. |
 | **Nachrechnen** | `node benchmark/03-full-width-diff.mjs 2>/dev/null \| python3 -c "import json,sys;r=json.load(sys.stdin);print(r['overall']);print(r['non_empty_cohort'])"` |
 
 **Bestätigt:** ja. Gleichzeitig ein **Widerspruch im Repo** — siehe W1.
-Für einen Text: 87 % ist die konservative Zahl über die volle ok-Population,
-92 % die über die nicht-leere Kohorte. Nicht beide gleichzeitig behaupten.
+Für einen Text: 72,7 % ist die konservative Zahl über die volle ok-Population,
+76,8 % die über die nicht-leere Kohorte, 96,5 % / 97,1 % die bedingte Fassung
+aus Abschnitt 1b. Nicht mehrere gleichzeitig behaupten; die alten 87 % / 92 %
+nicht mehr verwenden.
 
-## 3. Inhalt wandert wirklich zwischen Chunks: 371 von 502 (73,9 %)
+## 3. Inhalt wandert wirklich zwischen Chunks: 365 von 502 (72,7 %)
 
 | | |
 |---|---|
-| **Wert** | 371 / 502 = **73,9 %** mit `multi_chunk_reassignment` (bereinigte Kohorte: 371 / 475 = 78,1 %) |
+| **Wert** | 365 / 502 = **72,7 %** mit `multi_chunk_reassignment` (bereinigte Kohorte: 365 / 475 = 76,8 %) |
 | **Rohdaten** | `benchmark/full-comparison.jsonl`, Feld `multi_chunk_reassignment` |
-| **Commit / Datum** | `a6f18c9`, 2026-09-09 |
+| **Commit / Datum** | `a6f18c9`, 2026-09-09; korrigiert 2026-09-27 |
 | **Stichprobe** | n = 502 |
-| **Rechenweg** | Boundary Shift **und** mindestens einer der beiden Modi erzeugt > 1 Chunk (`benchmark/03-full-width-diff.mjs`, Zeile 30). Grenzt echte Umverteilung von reiner Wortzahl-Änderung innerhalb eines einzigen Chunks ab. |
+| **Rechenweg** | Boundary Shift **und** mindestens einer der beiden Modi erzeugt > 1 Chunk. |
 | **Nachrechnen** | `python3 -c "import json;r=[json.loads(l) for l in open('benchmark/full-comparison.jsonl')];m=sum(1 for x in r if x['multi_chunk_reassignment']);print(m,len(r),round(100*m/len(r),1))"` |
 
-**Bestätigt:** ja.
+**Korrigiert am 2026-09-27 (vorher 371 / 73,9 % bzw. 78,1 %):** seit die
+Grenzdefinition nur innere Grenzen vergleicht, ist dieser Wert **per
+Konstruktion identisch mit Abschnitt 1** — eine innere Grenze setzt mehr als
+einen Chunk voraus, die Zusatzbedingung ist wirkungslos. Das Feld bleibt aus
+Schema-Gründen erhalten, und `03-full-width-diff.mjs` prüft die Gleichheit mit
+einem `throw`, damit die alte Vermischung nicht unbemerkt zurückkehrt. Als
+eigenständige Zahl ist Abschnitt 3 damit **entfallen**; zitiert wird
+Abschnitt 1 oder 1b.
 
 ## 4. Der Prädiktor ist binär, nicht graduell
 
 | | |
 |---|---|
-| **Wert** | 0 Links: 7 / 50 = **14 %** Boundary Shift. Mehr als 0 Links im untersten Dichte-Quartil: **73 / 75 = 97,3 %** |
+| **Wert** | 0 Links: **0 / 50 = 0 %** innere Grenzverschiebung. Mehr als 0 Links im untersten Dichte-Quartil: **60 / 75 = 80,0 %** |
 | **Rohdaten** | `benchmark/full-comparison.jsonl`, Felder `link_count`, `link_density`, `category` |
-| **Commit / Datum** | `a6f18c9`, 2026-09-09 |
+| **Commit / Datum** | `a6f18c9`, 2026-09-09; korrigiert 2026-09-27 |
 | **Stichprobe** | Q1 = 125 Domains (`link_density` ≤ 0,0051607), davon 50 mit exakt 0 Links, 75 mit > 0 |
 | **Rechenweg** | Nach `link_density` sortieren, Q1 = erste `floor(502/4) = 125` Zeilen, dann bei genau 0 Links splitten. `link_density` = `<a href>`-Anzahl / Zeichenlänge des `stock`-Renderings. |
 | **Nachrechnen** | `python3 -c "import json;r=sorted([json.loads(l) for l in open('benchmark/full-comparison.jsonl')],key=lambda x:x['link_density'])[:125];z=[x for x in r if x['link_count']==0];n=[x for x in r if x['link_count']>0];f=lambda g:sum(1 for x in g if x['category']=='boundary_shift');print(len(z),f(z),len(n),f(n))"` |
 
-**Nicht bestätigt wie dokumentiert:** die Doku nennt „74 | 73 (99 %)".
-Tatsächlich sind es **75 Domains mit 73 Shifts = 97,3 %**. Siehe W2. In einem
-Text die belegbare Fassung nehmen: **97 %, nicht 99 %**. Die Aussage selbst
-(„ein einziger Link genügt") bleibt unverändert tragfähig.
+**Zweimal korrigiert.** Erst 2026-09-26: die Doku nannte „74 | 73 (99 %)",
+tatsächlich 75 Domains (W2). Dann 2026-09-27 mit der Grenzdefinition: aus
+`7 / 50 = 14 %` und `73 / 75 = 97,3 %` werden **0 / 50 = 0 %** und
+**60 / 75 = 80,0 %**. Alle 7 linklosen Fälle waren Gesamtwortzahl-Effekte, 13
+der 73 mit Links ebenfalls. Die Aussage „ein einziger Link genügt" wird dadurch
+**schärfer, nicht schwächer**: ohne Links keine einzige innere Verschiebung, mit
+einem Link 80 % am untersten Rand der Dichte. In einem Text: **0 % vs. 80 %**.
 
 ## 5. Die Modi und was sie unterscheidet
 
@@ -264,11 +306,30 @@ Einschränkungen:
 dagegen auf `stock.char_length > 0` und lässt damit **27 Domains** durch, die in
 beiden Modi `total_chunks == 0` und `char_length == 1` haben. Alle 27 zählen als
 „identical". Folge: die publizierte Quote 87 % ist zu niedrig; nach der eigenen
-Definition des Repos sind es **92,2 %** (438/475).
+Definition des Repos sind es **92,2 %** (438/475) — dieser Zähler ist
+inzwischen durch W3 überholt, die Kohortenzahl 475 bleibt gültig.
 **Am 2026-09-26 korrigiert:** `benchmark/03-full-width-diff.mjs` gibt jetzt
 zusätzlich `non_empty_cohort` aus, `docs/findings-for-metehan.md` Abschnitt 4,
 `benchmark/page-contents-vs-stock-full.md` und `README.md` nennen beide Zahlen.
 Keine Zeile aus `full-comparison.jsonl` entfernt.
+
+**W3 — `boundary_shift` zählte die Gesamtwortzahl als Chunk-Grenze.**
+`boundaries_markdown` / `boundaries_plain` sind Arrays kumulierter Wort-Offsets
+mit einem Eintrag pro Chunk, der letzte Eintrag ist also die Gesamtwortzahl der
+Seite und keine Grenze zwischen zwei Chunks — `02-build-full-benchmark.mjs:89`
+verwendet ihn selbst als `total_words_markdown`. `03-full-width-diff.mjs`
+verglich die Arrays vollständig (`arraysEqual`), sodass eine Seite mit einem
+einzigen zusätzlichen Wort als Grenzverschiebung galt, auch bei nur einem Chunk,
+wo es keine innere Grenze gibt. 65 der 438 gemeldeten Shifts waren beidseitig
+einchunkig, 73 insgesamt reine Wortzahl-Effekte.
+**Am 2026-09-27 korrigiert:** das Skript vergleicht `boundaries_*.slice(0,-1)`,
+meldet `total_words_shift_only` getrennt und erzwingt per `throw`, dass
+`multi_chunk_reassignment == boundary_shift` bleibt. Neue Werte: 365/502
+(72,7 %), 365/475 (76,8 %), bedingt 96,5 % / 97,1 % (Abschnitt 1b). Betroffen
+und nachgezogen: `README.md`, `docs/findings-for-metehan.md` Abschnitte 4 und 6,
+`benchmark/page-contents-vs-stock-full.md`, dieses Blatt. Keine Zeile aus
+`full-comparison.jsonl` entfernt; die Datei wurde mit den neuen Feldern neu
+geschrieben.
 
 **W2 — Der 99-%-Wert beim Link-Prädiktor ist falsch (richtig: 97 %).**
 Beide Dokumente (`docs/findings-for-metehan.md` Abschnitt 4 und
@@ -352,14 +413,14 @@ Abschnitt 8 nicht überprüfbar.
 
 | Zahl | Status |
 |---|---|
-| 1 Boundary Shift 87 % / 3 Multi-Chunk 74 % | **grün** — exakt reproduziert, Untergrenze (W1 kennen) |
+| 1 Boundary Shift 72,7 % / 1b bedingt 96,5 % / 97,1 % | **grün** — nach Korrektur der Grenzdefinition 2026-09-27 (W3); alte Werte 87 % / 92 % / 74 % nicht mehr verwenden |
 | 5 Modi + 8/8 vs. 4/8 | **grün**, mit Hinweis „gegen eigene Transkription, nicht gegen echtes ChatGPT" |
 | 6 −58 % Zeichen / −4,5 % Wörter, 244 vs. 189 | **grün** |
 | 7 ~2 % des HTML | **grün**, als Simulationswert kennzeichnen |
 | 8 Normalisierung 1,8e−7 / News nicht reproduziert | **grün**, n = 2 Beispiele offenlegen |
 | 9 Median 707 Wörter / 22,4 % unter 170 | **grün** |
 | 13 498/1000 nicht abrufbar + Teilquoten | **grün** |
-| 4 Link-Prädiktor | **gelb** — 97 %, nicht 99 % |
+| 4 Link-Prädiktor | **gelb** — 0 % vs. 80 % (nicht 14 % vs. 97 %, erst recht nicht 99 %) |
 | 10 Sichtbarkeit erste 3 Chunks | **gelb** — „3" ist Hypothese, nicht Messung |
 | 12 Anker-Trefferquoten, v. a. „Wertversprechen 14,3 %" | **rot** — englische Regex ohne Sprachgate (V1) |
 | „76 von 96 Seiten", „~30 Mio. Zitationen" | **rot** — Fremdangaben, hier nicht verifiziert |

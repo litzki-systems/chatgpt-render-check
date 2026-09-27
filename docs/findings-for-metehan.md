@@ -95,14 +95,47 @@ both the original attempt and a retry — `dns` 219, `http_403` 99,
 Chunking: `targetWords: 170`, paragraph-preferring, matching the original
 benchmark's `chunk_words: 170`.
 
-Overall: 438/502 (87%) of successfully-rendered domains show at least one
-chunk-boundary word-offset difference between `stock` and `page_contents`
-rendering of the same page. 371/502 (74%) show multi-chunk reassignment —
-a chunk boundary moves where at least one mode produces more than one
-chunk (content genuinely reassigned between chunks, not only a
-single-chunk word-count change). 25/502 (5%) differ only in character
-count with identical chunk boundaries. 39/502 (8%) are identical in both
-respects.
+Overall: 365/502 (73%) of successfully-rendered domains show at least one
+*inner* chunk-boundary word-offset difference between `stock` and
+`page_contents` rendering of the same page. 98/502 (20%) differ only in
+character count or total word count with every inner boundary intact, 73 of
+those in total word count. 39/502 (8%) are identical in both respects.
+
+**Correction, 2026-09-27 — what counts as a boundary shift (this supersedes
+the 87%/92% figures below).** `boundaries_markdown` and `boundaries_plain` are
+arrays of *cumulative* word offsets, one entry per chunk, so the **final entry
+is the page's total word count, not a boundary between two chunks**. The
+classification in `benchmark/03-full-width-diff.mjs` compared the arrays in
+full. A page whose total rendered word count changed by a single word was
+therefore counted as a chunk-boundary shift — including pages rendered as one
+single chunk, where the array contains nothing *but* the total and no inner
+boundary exists at all. 65 of the 438 were single-chunk in both modes.
+
+Comparing `boundaries_*.slice(0, -1)` instead: **365/475 (77%)** of the
+non-empty cohort, 365/502 (73%) of the full ok population. 73 rows move from
+`boundary_shift` to `cosmetic`; they are counted separately as
+`total_words_shift_only` so the earlier reading stays reproducible rather than
+vanishing. `multi_chunk_reassignment` now coincides with `boundary_shift` by
+construction (an inner boundary presupposes more than one chunk), and the
+script asserts that identity.
+
+**The sharper statement, and the one worth citing.** A single-chunk page cannot
+exhibit the effect at all, so the unconditional rate mixes two different
+things. Restricted to domains with more than one chunk in at least one
+representation:
+
+| | n | inner shift | share |
+|---|---:|---:|---:|
+| `countMode: 'markdown'` | 376 | 363 | **96.5%** |
+| `countMode: 'plain'` | 373 | 362 | **97.1%** |
+
+Both denominators are identical for the full ok population and the non-empty
+cohort, since a zero-chunk rendering is never multi-chunk. Together with the
+22.4% of pages that render below 170 words (`zahlenblatt.md` figure 8), the
+finding reads: *once a page is long enough to be chunked at all, the two
+representations almost never agree on where the cuts fall.* That is a stronger
+claim than the 92% ever was, and it does not depend on the total-word-count
+artifact. Emitted as `inner_shift_among_multi_chunk`.
 
 **Correction, 2026-09-26 — 87% is a floor, not the cleanest figure.** The
 502-domain population is defined by `status === 'ok' && stock.char_length > 0`,
@@ -113,11 +146,12 @@ which is weaker than this project's own cohort definition in
 `tiktok.com`, `roblox.com`, `spotify.com`, `msn.com`, `yandex.ru` and 21
 others. There is nothing to compare on those pages, yet they sit in the
 denominator, and all 27 count as `identical`. On the 475 domains that render
-non-empty in at least one mode, the figures are **438/475 (92%)** boundary
-shift and **371/475 (78%)** multi-chunk reassignment; `cosmetic` stays 25 and
-`identical` drops to 12. Both numbers are now emitted by
-`benchmark/03-full-width-diff.mjs` (`overall` and `non_empty_cohort`), so
-either can be cited knowingly. The 27 rows are **not** deleted from
+non-empty in at least one mode, the boundary-shift figure rises. As
+originally published that read **438/475 (92%)**; under the corrected
+inner-boundary definition above it is **365/475 (77%)**, with `cosmetic` at 98
+and `identical` at 12. The cohort point stands independently of the definition
+point: both are emitted by `benchmark/03-full-width-diff.mjs` (`overall` and
+`non_empty_cohort`), so either population can be cited knowingly. The 27 rows are **not** deleted from
 `full-comparison.jsonl` — they are real measurements of real fetches.
 
 Two domains render empty in exactly one mode and are deliberately kept in the
@@ -131,19 +165,22 @@ The predictor is closer to binary than gradual. Splitting the lowest
 link-density quartile (125 domains, `<a href>` count / stock-rendered
 character length ≤0.00516) at exactly zero links:
 
-| | n | boundary-shift |
-|---|---:|---:|
-| Exactly 0 links | 50 | 7 (14%) |
-| >0 but ≤0.00516 density | 75 | 73 (97%) |
+| | n | inner boundary shift | total-words-only |
+|---|---:|---:|---:|
+| Exactly 0 links | 50 | **0 (0%)** | 7 |
+| >0 but ≤0.00516 density | 75 | 60 (80%) | 13 |
 
-A single link is associated with near-certain (97%) boundary shift on this
-population; the presence/absence of any link matters far more than its
-density. The two nonzero-link exceptions are `adobe.io` (rank 175, density
-0.005160684963640629 — exactly the Q1 upper bound) and
-`cloudflareinsights.com`, both `cosmetic`. An earlier version of this table
-stated `74 | 73 (99%)`, which dropped `adobe.io` and left the two halves
-summing to 124 against a stated quartile size of 125; the split is now
-reproducible from `q1_zero_vs_nonzero_links` in
+Corrected 2026-09-27: the table previously read `50 | 7 (14%)` and
+`75 | 73 (97%)`. The correction sharpens this split rather than softening it —
+**zero links now means zero inner boundary shifts**, while a single link takes
+the rate to 80% at the very bottom of nonzero density. All 7 zero-link cases
+were total-word-count-only (see finding 6), as were 13 of the 73 nonzero-link
+cases. The presence/absence of any link matters far more than its density.
+`adobe.io` (rank 175, density 0.005160684963640629 — exactly the Q1 upper
+bound) and `cloudflareinsights.com` are among the nonzero-link `cosmetic` rows;
+an earlier version of this table stated `74 | 73 (99%)`, which dropped
+`adobe.io` and left the two halves summing to 124 against a stated quartile
+size of 125. The split is reproducible from `q1_zero_vs_nonzero_links` in
 `benchmark/03-full-width-diff.mjs`.
 
 ## 5. Structural limit: pre-indexed vs. fresh fetch is not reachable with this method
@@ -176,14 +213,36 @@ at present, not a pending task.
 
 Source: `dry-run/findings.md`, `benchmark/page-contents-vs-stock-full.md`.
 
-7 of 50 (14%) domains with exactly zero links still show a boundary shift.
-All 7 are single-chunk in both modes (no multi-chunk reassignment):
-`live.com`, `outlook.com`, `paypal.com`, `ack.de`, `tinyurl.com`,
-`agoda.com`, `starlink.com`. Character-count deltas run in both directions
-(`paypal.com`: +431 characters under `page_contents`; `live.com`: −65),
-consistent with `page_contents`'s `[Input: ...]`/`[Button: ...]`
-placeholder text sometimes exceeding, sometimes falling short of, what
-`stock` renders for the same (often empty or JS-driven) form controls.
+**Reinterpreted, 2026-09-27: the effect is real, but it moves no chunk
+boundary.** 7 of 50 (14%) domains with exactly zero links differ in total
+rendered word count: `live.com`, `outlook.com`, `paypal.com`, `ack.de`,
+`tinyurl.com`, `agoda.com`, `starlink.com`. Under the corrected
+inner-boundary definition **none of them is a boundary shift** —
+`zero_link_boundary_shifts.count` is 0 and all 7 sit under
+`total_words_shift_only_domains`. The word-offset arrays show why:
+
+```
+live.com      [1]   → [2]        outlook.com  [1]   → [2]
+paypal.com    [24]  → [37]       ack.de       [160] → [161]
+tinyurl.com   [2]   → [3]        starlink.com [18]  → [19]
+agoda.com     []    → [4]
+```
+
+Six are single-chunk on both sides in both countModes, so the array holds
+nothing but the total word count. `agoda.com` is a rendering appearing where
+the other mode produced none (0 chunks → 1). None of the seven is multi-chunk
+in either representation.
+
+Character-count deltas still run in both directions (`paypal.com`: +431
+characters under `page_contents`; `live.com`: −65), consistent with
+`page_contents`'s `[Input: ...]`/`[Button: ...]` placeholder text sometimes
+exceeding, sometimes falling short of, what `stock` renders for the same
+(often empty or JS-driven) form controls. That mechanism holds. What cannot be
+claimed for it any more is chunk-boundary impact: these pages are far short of
+the 170-word chunk threshold (`ack.de` comes closest at 160 → 161), so
+placeholder text has no boundary to move. If form-control rendering matters
+for retrieval, it matters through the *text* a chunk contains, not through
+where chunks are cut.
 
 ## 7. Closing the retrieval-observation track
 
@@ -243,7 +302,7 @@ standalone reproducible artifact either way.
 ### Optional independent validation
 
 The current simulation produces a specific open question: do the
-**boundary-shift finding** (87% of the full ok population, 92% of the
+**boundary-shift finding** (73% of the full ok population, 77% of the
 non-empty cohort — see finding 4) and the link-presence effect also appear in
 real ChatGPT retrieval records?
 

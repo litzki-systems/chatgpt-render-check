@@ -1,5 +1,9 @@
 # chatgpt-render-check
 
+**English** · [Deutsch](#deutsch)
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Docs and data: CC BY 4.0](https://img.shields.io/badge/Docs%20%26%20data-CC%20BY%204.0-lightgrey.svg)](LICENSE-DOCS)
+
 A reproducible simulation of how ChatGPT is reported to turn a fetched web
 page into text chunks, and a 1,000-domain benchmark of what that
 representation does to chunk boundaries.
@@ -16,6 +20,14 @@ rendering being the main source of the difference.
 > LinkedIn posts. It uses no data from the leak itself, its match with real
 > ChatGPT output is untested, and it makes no statement about which pages
 > ChatGPT cites or how likely a citation is.
+
+## Measured, not estimated
+
+The rendering path is a simulation, but every figure in this README is
+counted, not estimated: it comes from per-domain scan data committed to this
+repository, and `npm run reproduce` recomputes all of them byte-identically.
+Failed fetches are recorded by category instead of being left out or
+filled in.
 
 ## The question
 
@@ -225,4 +237,73 @@ https://doi.org/10.14722/ndss.2019.23386
 
 ## Author
 
-Thorsten Litzki, [Litzki Systems](https://litzki-systems.com)
+Thorsten Litzki · [Litzki Systems](https://litzki-systems.com)
+
+---
+
+<a id="deutsch"></a>
+
+# chatgpt-render-check (Deutsch)
+
+[English](#chatgpt-render-check) · **Deutsch**
+
+Eine reproduzierbare Simulation, wie ChatGPT laut öffentlichen Berichten eine
+abgerufene Webseite in Textabschnitte zerlegt, und ein Benchmark über 1.000
+Domains, was diese Darstellung mit den Abschnittsgrenzen macht. Diese
+Kurzfassung fasst den englischen Teil zusammen; maßgeblich sind der englische
+Text und die Dokumente in `docs/`.
+
+**Hauptergebnis.** Wer ChatGPTs berichtete Abschnitte mit einer einfachen
+html2text-Umwandlung nachbildet, setzt die Schnittstellen bei **363 von 376
+Seiten mit mehreren Abschnitten (96,5 %)** an eine andere Stelle als im
+rekonstruierten ChatGPT-Text. Über alle 475 Startseiten mit Text sind es
+365 (76,8 %). Seiten ohne Links verschieben sich nie (0 von 50): Die
+Darstellung von Links ist die Hauptursache des Unterschieds.
+
+> **Das ist eine Simulation.** Sie rekonstruiert einen Darstellungsweg aus
+> öffentlichen LinkedIn-Beiträgen, nutzt keine Daten aus dem Leak selbst, ist
+> nicht mit echten ChatGPT-Ausgaben abgeglichen und sagt nichts darüber, welche
+> Seiten ChatGPT zitiert.
+
+## Gemessen statt geschätzt
+
+Der Darstellungsweg ist simuliert, aber jede Zahl in dieser README ist gezählt,
+nicht geschätzt: Sie stammt aus den im Repository abgelegten Scan-Daten je
+Domain, und `npm run reproduce` berechnet alle Zahlen bytegleich neu.
+Gescheiterte Abrufe werden nach Kategorie erfasst, nicht weggelassen oder
+aufgefüllt.
+
+## Methode in Kürze
+
+HTML → strukturelle Bereinigung → html2text → Abschnitte nach Absätzen
+(Ziel ca. 170 Wörter) → Messung. Grundlage sind die ersten 1.000 Domains der
+[Tranco-Liste 74V6X](https://tranco-list.eu/list/74V6X). 502 Startseiten
+ließen sich abrufen, 475 davon lieferten Text.
+
+Nebenbefunde: 498 von 1.000 Domains waren gar nicht abrufbar, 27 der 502
+abgerufenen Startseiten enthalten nach der Umwandlung keinen Text (z. B.
+TikTok, Spotify, Meta, fünf Amazon-Länder-Shops), 22,4 % der Startseiten mit
+Text passen in einen einzigen Abschnitt.
+
+## Grenzen
+
+- Der Renderer bildet eine Beschreibung aus zweiter Hand nach und wurde nicht mit echten ChatGPT-Daten verglichen.
+- Untersucht wurden nur Startseiten beliebter Domains.
+- Die Ergebnisse beschreiben Textstruktur, nicht Ranking, Zitierung oder Sichtbarkeit.
+
+## Zahlen nachrechnen
+
+```bash
+pip install -r requirements.txt
+npm test
+npm run reproduce
+```
+
+## Lizenz
+
+Code: [MIT](LICENSE). Dokumentation und Messdaten (`docs/`, `benchmark/`,
+`dry-run/`, `experiments/`): [CC BY 4.0](LICENSE-DOCS).
+
+## Autor
+
+Thorsten Litzki · [Litzki Systems](https://litzki-systems.com)

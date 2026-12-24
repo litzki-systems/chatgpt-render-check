@@ -24,3 +24,7 @@ experiments/tranco-74V6X-render-results.zip
 # so delete any local joined.jsonl/analysis.md rather than reusing or committing it.
 experiments/public-chatgpt-baseline/joined.jsonl
 experiments/public-chatgpt-baseline/analysis.md
+
+# Python-Zwischenstand, gehoert nie ins Repo
+__pycache__/
+*.py[cod]
